@@ -82,7 +82,7 @@ venv\Scripts\activate
 pip install jsonpickle orjson tqdm ipython numpy pandas matplotlib plotly
 
 # 4. Install backtester from source
-cd lib\prosperity3bt
+cd lib
 pip install -e .
 cd ..\..
 
