@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>P4 Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root{
+  --bg:#06080c;--s1:#0c1018;--s2:#121a28;--s3:#1a2538;
+  --border:#1e2d42;--border-h:#2a4060;
+  --t1:#e8edf5;--t2:#8a9bb8;--t3:#556b8a;
+  --green:#00e676;--red:#ff5252;--blue:#448aff;
+  --purple:#7c4dff;--amber:#ffd740;--cyan:#18ffff;
+  --green-bg:rgba(0,230,118,.06);--red-bg:rgba(255,82,82,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:13px;overflow-x:hidden}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Layout */
+.header{padding:12px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--s1)}
+.header h1{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--cyan);letter-spacing:1px}
+.header .tag{font-size:10px;padding:2px 8px;border-radius:3px;font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+.header .tag-ok{background:var(--green-bg);color:var(--green);border:1px solid rgba(0,230,118,.2)}
+.header .tag-wait{background:rgba(255,215,64,.06);color:var(--amber);border:1px solid rgba(255,215,64,.2)}
+.main{padding:16px 20px}
+
+/* Drop zone */
+.drop{border:1px dashed var(--border);border-radius:8px;padding:60px 20px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:20px}
+.drop:hover,.drop.over{border-color:var(--cyan);background:rgba(24,255,255,.02)}
+.drop h2{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--t2);font-weight:500}
+.drop p{font-size:11px;color:var(--t3);margin-top:6px}
+.drop input{display:none}
+
+/* Metrics strip */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+.m-card{background:var(--s1);border:1px solid var(--border);border-radius:6px;padding:10px 12px}
+.m-card .label{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;font-family:'JetBrains Mono',monospace}
+.m-card .val{font-size:20px;font-weight:600;margin-top:2px;font-family:'JetBrains Mono',monospace}
+.m-card .sub{font-size:10px;color:var(--t3);margin-top:1px}
+.pos{color:var(--green)}.neg{color:var(--red)}
+
+/* Chart panels */
+.panels{display:grid;gap:12px;margin-bottom:16px}
+.panels.two{grid-template-columns:1fr 1fr}
+.panels.full{grid-template-columns:1fr}
+.panel{background:var(--s1);border:1px solid var(--border);border-radius:6px;padding:12px;min-height:0}
+.panel h3{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;margin-bottom:8px}
+.panel .cw{position:relative;height:240px}
+.panel .cw.tall{height:300px}
+
+/* Tabs */
+.tabs{display:flex;gap:4px;margin-bottom:8px}
+.tabs button{background:var(--s2);color:var(--t3);border:1px solid var(--border);padding:4px 10px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .15s}
+.tabs button:hover{border-color:var(--border-h);color:var(--t2)}
+.tabs button.on{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
+
+/* Table */
+.tbl-wrap{background:var(--s1);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.tbl-head{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px}
+.tbl-head h3{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace}
+.tbl-scroll{max-height:360px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10px;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;position:sticky;top:0;background:var(--s1);text-transform:uppercase;letter-spacing:.5px}
+td{padding:4px 8px;border-bottom:1px solid rgba(30,45,66,.4);font-family:'JetBrains Mono',monospace;font-size:11px}
+tr:hover td{background:var(--s2)}
+select{background:var(--s2);color:var(--t2);border:1px solid var(--border);padding:3px 8px;border-radius:4px;font-size:11px;font-family:'JetBrains Mono',monospace}
+
+.hidden{display:none}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeIn .3s ease}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>P4 TERMINAL</h1>
+  <span class="tag tag-wait" id="statusTag">NO DATA</span>
+  <span style="flex:1"></span>
+  <span style="font-size:11px;color:var(--t3)">Prosperity 4 Log Visualizer</span>
+</div>
+
+<div class="main">
+
+<div class="drop" id="drop">
+  <h2>Drop .json or .csv log file</h2>
+  <p>Official Prosperity JSON or converted activity CSV</p>
+  <input type="file" id="fileIn" accept=".json,.csv,.log">
+</div>
+
+<div id="dash" class="hidden">
+
+<div class="metrics" id="metrics"></div>
+
+<div class="panels full">
+  <div class="panel"><h3>PnL curve</h3><div class="cw tall"><canvas id="cPnl"></canvas></div></div>
+</div>
+
+<div class="panels two">
+  <div class="panel">
+    <h3>Order book</h3>
+    <div class="tabs" id="obTabs"></div>
+    <div class="cw"><canvas id="cOb"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>Spread over time</h3>
+    <div class="tabs" id="spTabs"></div>
+    <div class="cw"><canvas id="cSpread"></canvas></div>
+  </div>
+</div>
+
+<div class="panels two">
+  <div class="panel">
+    <h3>PnL by product</h3>
+    <div class="cw"><canvas id="cBar"></canvas></div>
+  </div>
+  <div class="panel">
+    <h3>Spread distribution</h3>
+    <div class="tabs" id="histTabs"></div>
+    <div class="cw"><canvas id="cHist"></canvas></div>
+  </div>
+</div>
+
+<div class="tbl-wrap">
+  <div class="tbl-head">
+    <h3>Activity log</h3>
+    <select id="tblFilter"><option value="ALL">All</option></select>
+    <span style="flex:1"></span>
+    <span style="font-size:10px;color:var(--t3)" id="tblCount"></span>
+  </div>
+  <div class="tbl-scroll">
+    <table>
+      <thead><tr>
+        <th>ts</th><th>product</th><th>bid1</th><th>bv1</th><th>bid2</th><th>bv2</th>
+        <th>ask1</th><th>av1</th><th>ask2</th><th>av2</th><th>mid</th><th>pnl</th>
+      </tr></thead>
+      <tbody id="tblBody"></tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+const $ = s => document.getElementById(s);
+const charts = {};
+let D = null;
+
+const C = {
+  EMERALDS:"#00e676", TOMATOES:"#ff5252",
+  _f:["#7c4dff","#ffd740","#448aff","#ff4081","#18ffff"],
+  get(p,i){return this[p]||this._f[i%this._f.length]}
+};
+
+// ── File I/O ─────────────────────────────────────────────
+const drop = $("drop"), fileIn = $("fileIn");
+drop.onclick = () => fileIn.click();
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); load(e.dataTransfer.files[0]); };
+fileIn.onchange = e => { if(e.target.files[0]) load(e.target.files[0]); };
+
+function load(file) {
+  const r = new FileReader();
+  r.onload = e => {
+    const t = e.target.result;
+    D = t.trim().startsWith("{") ? parseJSON(t) : parseCSV(t);
+    render();
+  };
+  r.readAsText(file);
+}
+
+// ── Parsers ──────────────────────────────────────────────
+function si(v){v=v?.trim();return v?parseInt(v):null}
+function sf(v){v=v?.trim();return v?parseFloat(v):0}
+
+function parseJSON(t) {
+  const j = JSON.parse(t);
+  const d = {profit:j.profit||0, round:j.round||"0", status:j.status||"", positions:j.positions||[], rows:[], graph:[]};
+
+  if(j.activitiesLog) {
+    const lines = j.activitiesLog.split("\n");
+    for(let i=1;i<lines.length;i++) {
+      const c=lines[i].split(";");
+      if(c.length<16) continue;
+      d.rows.push({day:+c[0],ts:+c[1],p:c[2].trim(),
+        b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),b3:si(c[7]),bv3:si(c[8]),
+        a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),a3:si(c[13]),av3:si(c[14]),
+        mid:sf(c[15]),pnl:c.length>16?sf(c[16]):0,
+        get sp(){return this.a1!=null&&this.b1!=null?this.a1-this.b1:null},
+        get wm(){const b=this.b2||this.b1,a=this.a2||this.a1;return b&&a?(b+a)/2:this.mid}
+      });
+    }
+  }
+
+  if(j.graphLog) {
+    const lines = j.graphLog.split("\n");
+    for(let i=1;i<lines.length;i++) {
+      const c=lines[i].split(";");
+      if(c.length>=2) d.graph.push({ts:+c[0],v:+c[1]});
+    }
+  }
+  return d;
+}
+
+function parseCSV(t) {
+  const delim = t.split("\n")[0].includes(";") ? ";" : ",";
+  const d = {profit:0, round:"0", status:"", positions:[], rows:[], graph:[]};
+  const lines = t.trim().split("\n");
+  for(let i=1;i<lines.length;i++) {
+    const c=lines[i].split(delim);
+    if(c.length<16) continue;
+    d.rows.push({day:+c[0],ts:+c[1],p:c[2].trim(),
+      b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),b3:si(c[7]),bv3:si(c[8]),
+      a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),a3:si(c[13]),av3:si(c[14]),
+      mid:sf(c[15]),pnl:c.length>16?sf(c[16]):0,
+      get sp(){return this.a1!=null&&this.b1!=null?this.a1-this.b1:null},
+      get wm(){const b=this.b2||this.b1,a=this.a2||this.a1;return b&&a?(b+a)/2:this.mid}
+    });
+  }
+  if(d.rows.length) d.profit=d.rows[d.rows.length-1].pnl;
+  return d;
+}
+
+// ── Render ───────────────────────────────────────────────
+function render() {
+  $("dash").classList.remove("hidden");
+  $("dash").classList.add("fade-in");
+  $("drop").classList.add("hidden");
+
+  const tag = $("statusTag");
+  tag.textContent = D.status || "LOADED";
+  tag.className = "tag " + (D.status==="FINISHED"?"tag-ok":"tag-wait");
+
+  const prods = [...new Set(D.rows.map(r=>r.p))].sort();
+  const prodPnl = {};
+  prods.forEach(p => {
+    const rows = D.rows.filter(r=>r.p===p);
+    prodPnl[p] = rows.length ? rows[rows.length-1].pnl : 0;
+  });
+
+  const posMap = {};
+  (D.positions||[]).forEach(p => posMap[p.symbol]=p.quantity);
+
+  // Metrics
+  let mh = `<div class="m-card"><div class="label">Total PnL</div><div class="val ${D.profit>=0?'pos':'neg'}">${fmt(D.profit)}</div><div class="sub">Round ${D.round}</div></div>`;
+  prods.forEach(p => {
+    const v = prodPnl[p]||0;
+    mh += `<div class="m-card"><div class="label">${p}</div><div class="val ${v>=0?'pos':'neg'}">${fmt(v)}</div><div class="sub">pos: ${posMap[p]!==undefined?posMap[p]:'—'}</div></div>`;
+  });
+  mh += `<div class="m-card"><div class="label">Ticks</div><div class="val">${D.rows.length}</div><div class="sub">${prods.length} products</div></div>`;
+  $("metrics").innerHTML = mh;
+
+  drawPnl(prods);
+  drawBar(prods, prodPnl);
+  makeTabs("obTabs", prods, p => drawOb(p));
+  makeTabs("spTabs", prods, p => drawSpread(p));
+  makeTabs("histTabs", prods, p => drawHist(p));
+  drawOb(prods[0]);
+  drawSpread(prods[0]);
+  drawHist(prods[0]);
+  fillTable(prods);
+}
+
+function fmt(v){return (v>=0?"+":"")+v.toLocaleString(undefined,{maximumFractionDigits:1})}
+
+function makeTabs(id, prods, cb) {
+  const el = $(id);
+  el.innerHTML = prods.map((p,i) =>
+    `<button data-p="${p}" class="${i===0?'on':''}">${p}</button>`
+  ).join("");
+  el.querySelectorAll("button").forEach(b => {
+    b.onclick = () => {
+      el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));
+      b.classList.add("on");
+      cb(b.dataset.p);
+    };
+  });
+}
+
+// ── Chart helpers ────────────────────────────────────────
+const cOpts = (h) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{legend:{labels:{color:"#8a9bb8",font:{size:10,family:"JetBrains Mono"}}}},
+  scales:{
+    x:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},
+    y:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}
+  }
+});
+
+function kill(k){if(charts[k]){charts[k].destroy();delete charts[k]}}
+
+// ── Charts ───────────────────────────────────────────────
+function drawPnl(prods) {
+  kill("pnl");
+  const ds = [];
+
+  if(D.graph.length) {
+    ds.push({
+      label:"Total", data:D.graph.map(g=>({x:g.ts,y:g.v})),
+      borderColor:"#18ffff", borderWidth:2, pointRadius:0,
+      fill:{target:"origin",above:"rgba(24,255,255,.06)",below:"rgba(255,82,82,.06)"}
+    });
+  }
+
+  prods.forEach((p,i) => {
+    const rows = D.rows.filter(r=>r.p===p);
+    ds.push({
+      label:p, data:rows.map(r=>({x:r.ts,y:r.pnl})),
+      borderColor:C.get(p,i), borderWidth:1, pointRadius:0, borderDash:[4,3], opacity:.7
+    });
+  });
+
+  charts.pnl = new Chart($("cPnl"), {
+    type:"line", data:{datasets:ds},
+    options:{...cOpts(), scales:{
+      x:{type:"linear",ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},
+      y:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"},callback:v=>fmt(v)},grid:{color:"rgba(255,255,255,.03)"}}
+    }}
+  });
+}
+
+function drawBar(prods, prodPnl) {
+  kill("bar");
+  const vals = prods.map(p=>prodPnl[p]||0);
+  charts.bar = new Chart($("cBar"), {
+    type:"bar",
+    data:{
+      labels:prods,
+      datasets:[{data:vals,backgroundColor:vals.map(v=>v>=0?"rgba(0,230,118,.5)":"rgba(255,82,82,.5)"),borderRadius:4}]
+    },
+    options:{...cOpts(),plugins:{legend:{display:false}}}
+  });
+}
+
+function drawOb(product) {
+  kill("ob");
+  const rows = D.rows.filter(r=>r.p===product);
+  const ts = rows.map(r=>r.ts);
+
+  charts.ob = new Chart($("cOb"), {
+    type:"line",
+    data:{datasets:[
+      {label:"mid",data:rows.map(r=>({x:r.ts,y:r.mid})),borderColor:"#556b8a",borderWidth:1,pointRadius:0,borderDash:[3,3]},
+      {label:"wall mid",data:rows.map(r=>({x:r.ts,y:r.wm})),borderColor:"#ffd740",borderWidth:1.2,pointRadius:0},
+      {label:"bid1",data:rows.filter(r=>r.b1).map(r=>({x:r.ts,y:r.b1})),borderColor:"#448aff",borderWidth:.8,pointRadius:0},
+      {label:"ask1",data:rows.filter(r=>r.a1).map(r=>({x:r.ts,y:r.a1})),borderColor:"#ff5252",borderWidth:.8,pointRadius:0},
+      {label:"bid wall",data:rows.filter(r=>r.b2).map(r=>({x:r.ts,y:r.b2})),borderColor:"rgba(68,138,255,.25)",borderWidth:.5,pointRadius:0,borderDash:[2,2]},
+      {label:"ask wall",data:rows.filter(r=>r.a2).map(r=>({x:r.ts,y:r.a2})),borderColor:"rgba(255,82,82,.25)",borderWidth:.5,pointRadius:0,borderDash:[2,2]},
+    ]},
+    options:{...cOpts(),scales:{
+      x:{type:"linear",ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},
+      y:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}
+    }}
+  });
+}
+
+function drawSpread(product) {
+  kill("spread");
+  const rows = D.rows.filter(r=>r.p===product && r.sp!=null);
+
+  charts.spread = new Chart($("cSpread"), {
+    type:"line",
+    data:{datasets:[{
+      label:"spread",data:rows.map(r=>({x:r.ts,y:r.sp})),
+      borderColor:C.get(product,0),borderWidth:.8,pointRadius:0,
+      fill:{target:"origin",above:C.get(product,0)+"10"}
+    }]},
+    options:{...cOpts(),plugins:{legend:{display:false}},scales:{
+      x:{type:"linear",ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},
+      y:{beginAtZero:true,ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}
+    }}
+  });
+}
+
+function drawHist(product) {
+  kill("hist");
+  const rows = D.rows.filter(r=>r.p===product && r.sp!=null);
+  const spreads = rows.map(r=>r.sp);
+  if(!spreads.length) return;
+
+  const mn = Math.min(...spreads), mx = Math.max(...spreads);
+  const bins = {};
+  spreads.forEach(s => { bins[s] = (bins[s]||0)+1; });
+  const labels = [];
+  const vals = [];
+  for(let i=mn;i<=mx;i++){labels.push(i);vals.push(bins[i]||0);}
+
+  charts.hist = new Chart($("cHist"), {
+    type:"bar",
+    data:{labels, datasets:[{data:vals,backgroundColor:C.get(product,0)+"88",borderRadius:3}]},
+    options:{...cOpts(),plugins:{legend:{display:false}},scales:{
+      x:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{display:false}},
+      y:{ticks:{color:"#556b8a",font:{size:9,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}
+    }}
+  });
+}
+
+function fillTable(prods) {
+  const sel = $("tblFilter");
+  sel.innerHTML = '<option value="ALL">All</option>' + prods.map(p=>`<option>${p}</option>`).join("");
+  sel.onchange = () => renderTable(sel.value);
+  renderTable("ALL");
+}
+
+function renderTable(filter) {
+  const rows = filter==="ALL" ? D.rows : D.rows.filter(r=>r.p===filter);
+  const show = rows.slice(-600);
+  $("tblCount").textContent = `${show.length} / ${rows.length} rows`;
+  $("tblBody").innerHTML = show.map(r=>`<tr>
+    <td>${r.ts}</td><td>${r.p}</td>
+    <td style="color:#448aff">${r.b1??''}</td><td>${r.bv1??''}</td>
+    <td style="color:rgba(68,138,255,.4)">${r.b2??''}</td><td>${r.bv2??''}</td>
+    <td style="color:#ff5252">${r.a1??''}</td><td>${r.av1??''}</td>
+    <td style="color:rgba(255,82,82,.4)">${r.a2??''}</td><td>${r.av2??''}</td>
+    <td>${r.mid}</td>
+    <td class="${r.pnl>=0?'pos':'neg'}">${r.pnl.toFixed(1)}</td>
+  </tr>`).join("");
+}
+</script>
+</body>
+</html>

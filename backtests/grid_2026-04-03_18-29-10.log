@@ -1,0 +1,131 @@
+Grid Search — 2026-04-03_18-29-10
+Base script: scripts\trader.py
+Parameters: ['ALPHA', 'SNIPE_RESERVE']
+Args: ['0', '--data', 'p4_data']
+======================================================================
+
+--- [1/25] ALPHA=0.2  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0.2_SNIPE_RESERVE15.py
+Total PnL: 0
+
+--- [2/25] ALPHA=0.2  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0.2_SNIPE_RESERVE20.py
+Total PnL: 0
+
+--- [3/25] ALPHA=0.2  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0.2_SNIPE_RESERVE25.py
+Total PnL: 0
+
+--- [4/25] ALPHA=0.2  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0.2_SNIPE_RESERVE30.py
+Total PnL: 0
+
+--- [5/25] ALPHA=0.2  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0.2_SNIPE_RESERVE35.py
+Total PnL: 0
+
+--- [6/25] ALPHA=0.25  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0.25_SNIPE_RESERVE15.py
+Total PnL: 0
+
+--- [7/25] ALPHA=0.25  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0.25_SNIPE_RESERVE20.py
+Total PnL: 0
+
+--- [8/25] ALPHA=0.25  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0.25_SNIPE_RESERVE25.py
+Total PnL: 0
+
+--- [9/25] ALPHA=0.25  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0.25_SNIPE_RESERVE30.py
+Total PnL: 0
+
+--- [10/25] ALPHA=0.25  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0.25_SNIPE_RESERVE35.py
+Total PnL: 0
+
+--- [11/25] ALPHA=0.3  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0.3_SNIPE_RESERVE15.py
+Total PnL: 0
+
+--- [12/25] ALPHA=0.3  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0.3_SNIPE_RESERVE20.py
+Total PnL: 0
+
+--- [13/25] ALPHA=0.3  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0.3_SNIPE_RESERVE25.py
+Total PnL: 0
+
+--- [14/25] ALPHA=0.3  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0.3_SNIPE_RESERVE30.py
+Total PnL: 0
+
+--- [15/25] ALPHA=0.3  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0.3_SNIPE_RESERVE35.py
+Total PnL: 0
+
+--- [16/25] ALPHA=0.35  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0.35_SNIPE_RESERVE15.py
+Total PnL: 0
+
+--- [17/25] ALPHA=0.35  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0.35_SNIPE_RESERVE20.py
+Total PnL: 0
+
+--- [18/25] ALPHA=0.35  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0.35_SNIPE_RESERVE25.py
+Total PnL: 0
+
+--- [19/25] ALPHA=0.35  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0.35_SNIPE_RESERVE30.py
+Total PnL: 0
+
+--- [20/25] ALPHA=0.35  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0.35_SNIPE_RESERVE35.py
+Total PnL: 0
+
+--- [21/25] ALPHA=0.4  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0.4_SNIPE_RESERVE15.py
+Total PnL: 0
+
+--- [22/25] ALPHA=0.4  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0.4_SNIPE_RESERVE20.py
+Total PnL: 0
+
+--- [23/25] ALPHA=0.4  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0.4_SNIPE_RESERVE25.py
+Total PnL: 0
+
+--- [24/25] ALPHA=0.4  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0.4_SNIPE_RESERVE30.py
+Total PnL: 0
+
+--- [25/25] ALPHA=0.4  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0.4_SNIPE_RESERVE35.py
+Total PnL: 0
+
+======================================================================
+  LEADERBOARD (sorted by total PnL)
+======================================================================
+  # 1           0  |  ALPHA=0.2  SNIPE_RESERVE=15  |  
+  # 2           0  |  ALPHA=0.2  SNIPE_RESERVE=20  |  
+  # 3           0  |  ALPHA=0.2  SNIPE_RESERVE=25  |  
+  # 4           0  |  ALPHA=0.2  SNIPE_RESERVE=30  |  
+  # 5           0  |  ALPHA=0.2  SNIPE_RESERVE=35  |  
+  # 6           0  |  ALPHA=0.25  SNIPE_RESERVE=15  |  
+  # 7           0  |  ALPHA=0.25  SNIPE_RESERVE=20  |  
+  # 8           0  |  ALPHA=0.25  SNIPE_RESERVE=25  |  
+  # 9           0  |  ALPHA=0.25  SNIPE_RESERVE=30  |  
+  #10           0  |  ALPHA=0.25  SNIPE_RESERVE=35  |  
+  #11           0  |  ALPHA=0.3  SNIPE_RESERVE=15  |  
+  #12           0  |  ALPHA=0.3  SNIPE_RESERVE=20  |  
+  #13           0  |  ALPHA=0.3  SNIPE_RESERVE=25  |  
+  #14           0  |  ALPHA=0.3  SNIPE_RESERVE=30  |  
+  #15           0  |  ALPHA=0.3  SNIPE_RESERVE=35  |  
+  #16           0  |  ALPHA=0.35  SNIPE_RESERVE=15  |  
+  #17           0  |  ALPHA=0.35  SNIPE_RESERVE=20  |  
+  #18           0  |  ALPHA=0.35  SNIPE_RESERVE=25  |  
+  #19           0  |  ALPHA=0.35  SNIPE_RESERVE=30  |  
+  #20           0  |  ALPHA=0.35  SNIPE_RESERVE=35  |  
+
+  WARNING: All runs returned 0 PnL. Check backtester output.

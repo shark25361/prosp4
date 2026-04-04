@@ -1,0 +1,282 @@
+Grid Search — 2026-04-03_18-32-10
+Base script: scripts/trader.py
+Parameters: ['ALPHA', 'SNIPE_RESERVE']
+Args: ['0', '--data', 'p4_data']
+======================================================================
+
+--- [1/25] ALPHA=0.2  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0_2_SNIPE_RESERVE15.py
+Total PnL: 31,784
+  EMERALDS: 7,350
+  TOMATOES: 8,591
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4391/10000 [00:00<00:00, 43636.11it/s]
+ 88%|########7 | 8775/10000 [00:00<00:00, 43673.84it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38312
+
+--- [2/25] ALPHA=0.2  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0_2_SNIPE_RESERVE20.py
+Total PnL: 31,571
+  EMERALDS: 7,350
+  TOMATOES: 8,591
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 45%|####5     | 4540/10000 [00:00<00:00, 45080.50it/s]
+ 90%|######### | 9049/10000 [00:00<00:00, 44526.28it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38812
+
+--- [3/25] ALPHA=0.2  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0_2_SNIPE_RESERVE25.py
+Total PnL: 31,931
+  EMERALDS: 7,350
+  TOMATOES: 8,770
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4358/10000 [00:00<00:00, 43555.02it/s]
+ 87%|########7 | 8714/10000 [00:00<00:00, 42960.84it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37667
+
+--- [4/25] ALPHA=0.2  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0_2_SNIPE_RESERVE30.py
+Total PnL: 31,488
+  EMERALDS: 7,350
+  TOMATOES: 8,416
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4355/10000 [00:00<00:00, 43291.49it/s]
+ 87%|########6 | 8685/10000 [00:00<00:00, 43211.15it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37806
+
+--- [5/25] ALPHA=0.2  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0_2_SNIPE_RESERVE35.py
+Total PnL: 31,757
+  EMERALDS: 7,350
+  TOMATOES: 8,592
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####4     | 4428/10000 [00:00<00:00, 43902.28it/s]
+ 88%|########8 | 8819/10000 [00:00<00:00, 43690.38it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37687
+
+--- [6/25] ALPHA=0.25  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0_25_SNIPE_RESERVE15.py
+Total PnL: 31,706
+  EMERALDS: 7,350
+  TOMATOES: 8,400
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####2     | 4266/10000 [00:00<00:00, 42463.03it/s]
+ 86%|########5 | 8594/10000 [00:00<00:00, 42697.07it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37576
+
+--- [7/25] ALPHA=0.25  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0_25_SNIPE_RESERVE20.py
+Total PnL: 31,626
+  EMERALDS: 7,350
+  TOMATOES: 8,320
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 39%|###8      | 3858/10000 [00:00<00:00, 38280.31it/s]
+ 81%|########  | 8058/10000 [00:00<00:00, 40271.97it/s]
+100%|##########| 10000/10000 [00:00<00:00, 35608
+
+--- [8/25] ALPHA=0.25  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0_25_SNIPE_RESERVE25.py
+Total PnL: 31,484
+  EMERALDS: 7,350
+  TOMATOES: 8,367
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####3     | 4333/10000 [00:00<00:00, 43105.38it/s]
+ 86%|########6 | 8644/10000 [00:00<00:00, 42481.97it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37215
+
+--- [9/25] ALPHA=0.25  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0_25_SNIPE_RESERVE30.py
+Total PnL: 31,608
+  EMERALDS: 7,350
+  TOMATOES: 8,113
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4364/10000 [00:00<00:00, 43357.73it/s]
+ 87%|########7 | 8700/10000 [00:00<00:00, 43173.09it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37614
+
+--- [10/25] ALPHA=0.25  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0_25_SNIPE_RESERVE35.py
+Total PnL: 31,522
+  EMERALDS: 7,350
+  TOMATOES: 8,367
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 45%|####4     | 4484/10000 [00:00<00:00, 44563.06it/s]
+ 89%|########9 | 8941/10000 [00:00<00:00, 44235.42it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38627
+
+--- [11/25] ALPHA=0.3  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0_3_SNIPE_RESERVE15.py
+Total PnL: 31,542
+  EMERALDS: 7,350
+  TOMATOES: 8,401
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4391/10000 [00:00<00:00, 43527.93it/s]
+ 88%|########8 | 8850/10000 [00:00<00:00, 43917.24it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38500
+
+--- [12/25] ALPHA=0.3  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0_3_SNIPE_RESERVE20.py
+Total PnL: 31,689
+  EMERALDS: 7,350
+  TOMATOES: 8,548
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####4     | 4414/10000 [00:00<00:00, 43735.46it/s]
+ 88%|########7 | 8788/10000 [00:00<00:00, 43620.77it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37986
+
+--- [13/25] ALPHA=0.3  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0_3_SNIPE_RESERVE25.py
+Total PnL: 31,542
+  EMERALDS: 7,350
+  TOMATOES: 8,433
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 45%|####5     | 4502/10000 [00:00<00:00, 44605.50it/s]
+ 90%|########9 | 8963/10000 [00:00<00:00, 44597.38it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37637
+
+--- [14/25] ALPHA=0.3  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0_3_SNIPE_RESERVE30.py
+Total PnL: 31,525
+  EMERALDS: 7,350
+  TOMATOES: 8,235
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4390/10000 [00:00<00:00, 43829.19it/s]
+ 88%|########7 | 8773/10000 [00:00<00:00, 43489.10it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37712
+
+--- [15/25] ALPHA=0.3  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0_3_SNIPE_RESERVE35.py
+Total PnL: 31,428
+  EMERALDS: 7,350
+  TOMATOES: 8,417
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4392/10000 [00:00<00:00, 43730.39it/s]
+ 88%|########7 | 8766/10000 [00:00<00:00, 43078.28it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37739
+
+--- [16/25] ALPHA=0.35  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0_35_SNIPE_RESERVE15.py
+Total PnL: 32,044
+  EMERALDS: 7,350
+  TOMATOES: 8,662
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####3     | 4331/10000 [00:00<00:00, 43114.94it/s]
+ 87%|########6 | 8664/10000 [00:00<00:00, 42974.31it/s]
+100%|##########| 10000/10000 [00:00<00:00, 37335
+
+--- [17/25] ALPHA=0.35  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0_35_SNIPE_RESERVE20.py
+Total PnL: 32,130
+  EMERALDS: 7,350
+  TOMATOES: 8,748
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####2     | 4277/10000 [00:00<00:00, 42636.16it/s]
+ 87%|########7 | 8707/10000 [00:00<00:00, 43550.40it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38278
+
+--- [18/25] ALPHA=0.35  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0_35_SNIPE_RESERVE25.py
+Total PnL: 32,152
+  EMERALDS: 7,350
+  TOMATOES: 8,788
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####4     | 4439/10000 [00:00<00:00, 44023.73it/s]
+ 89%|########8 | 8895/10000 [00:00<00:00, 44229.95it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38632
+
+--- [19/25] ALPHA=0.35  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0_35_SNIPE_RESERVE30.py
+Total PnL: 31,753
+  EMERALDS: 7,350
+  TOMATOES: 8,470
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####3     | 4339/10000 [00:00<00:00, 43232.34it/s]
+ 89%|########9 | 8904/10000 [00:00<00:00, 44451.57it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38765
+
+--- [20/25] ALPHA=0.35  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0_35_SNIPE_RESERVE35.py
+Total PnL: 31,817
+  EMERALDS: 7,350
+  TOMATOES: 8,420
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4392/10000 [00:00<00:00, 43665.40it/s]
+ 88%|########7 | 8769/10000 [00:00<00:00, 43591.29it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38419
+
+--- [21/25] ALPHA=0.4  SNIPE_RESERVE=15 ---
+Script: run_ALPHA0_4_SNIPE_RESERVE15.py
+Total PnL: 32,242
+  EMERALDS: 7,350
+  TOMATOES: 8,881
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 41%|####1     | 4139/10000 [00:00<00:00, 41220.12it/s]
+ 84%|########4 | 8417/10000 [00:00<00:00, 41931.33it/s]
+100%|##########| 10000/10000 [00:00<00:00, 36214
+
+--- [22/25] ALPHA=0.4  SNIPE_RESERVE=20 ---
+Script: run_ALPHA0_4_SNIPE_RESERVE20.py
+Total PnL: 32,312
+  EMERALDS: 7,350
+  TOMATOES: 8,780
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 43%|####3     | 4336/10000 [00:00<00:00, 43097.51it/s]
+ 87%|########7 | 8748/10000 [00:00<00:00, 43646.14it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38037
+
+--- [23/25] ALPHA=0.4  SNIPE_RESERVE=25 ---
+Script: run_ALPHA0_4_SNIPE_RESERVE25.py
+Total PnL: 32,194
+  EMERALDS: 7,350
+  TOMATOES: 8,737
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 45%|####4     | 4489/10000 [00:00<00:00, 44692.60it/s]
+ 90%|########9 | 8959/10000 [00:00<00:00, 43565.99it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38383
+
+--- [24/25] ALPHA=0.4  SNIPE_RESERVE=30 ---
+Script: run_ALPHA0_4_SNIPE_RESERVE30.py
+Total PnL: 31,853
+  EMERALDS: 7,350
+  TOMATOES: 8,550
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####3     | 4390/10000 [00:00<00:00, 43476.61it/s]
+ 90%|########9 | 8950/10000 [00:00<00:00, 44620.41it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38895
+
+--- [25/25] ALPHA=0.4  SNIPE_RESERVE=35 ---
+Script: run_ALPHA0_4_SNIPE_RESERVE35.py
+Total PnL: 31,792
+  EMERALDS: 7,350
+  TOMATOES: 8,389
+STDERR: 0%|          | 0/10000 [00:00<?, ?it/s]
+ 44%|####4     | 4440/10000 [00:00<00:00, 44371.48it/s]
+ 90%|########9 | 8977/10000 [00:00<00:00, 44843.40it/s]
+100%|##########| 10000/10000 [00:00<00:00, 38475
+
+======================================================================
+  LEADERBOARD (sorted by total PnL)
+======================================================================
+  # 1      32,312  |  ALPHA=0.4  SNIPE_RESERVE=20  |  EMERALDS:7,350  TOMATOES:8,780
+  # 2      32,242  |  ALPHA=0.4  SNIPE_RESERVE=15  |  EMERALDS:7,350  TOMATOES:8,881
+  # 3      32,194  |  ALPHA=0.4  SNIPE_RESERVE=25  |  EMERALDS:7,350  TOMATOES:8,737
+  # 4      32,152  |  ALPHA=0.35  SNIPE_RESERVE=25  |  EMERALDS:7,350  TOMATOES:8,788
+  # 5      32,130  |  ALPHA=0.35  SNIPE_RESERVE=20  |  EMERALDS:7,350  TOMATOES:8,748
+  # 6      32,044  |  ALPHA=0.35  SNIPE_RESERVE=15  |  EMERALDS:7,350  TOMATOES:8,662
+  # 7      31,931  |  ALPHA=0.2  SNIPE_RESERVE=25  |  EMERALDS:7,350  TOMATOES:8,770
+  # 8      31,853  |  ALPHA=0.4  SNIPE_RESERVE=30  |  EMERALDS:7,350  TOMATOES:8,550
+  # 9      31,817  |  ALPHA=0.35  SNIPE_RESERVE=35  |  EMERALDS:7,350  TOMATOES:8,420
+  #10      31,792  |  ALPHA=0.4  SNIPE_RESERVE=35  |  EMERALDS:7,350  TOMATOES:8,389
+  #11      31,784  |  ALPHA=0.2  SNIPE_RESERVE=15  |  EMERALDS:7,350  TOMATOES:8,591
+  #12      31,757  |  ALPHA=0.2  SNIPE_RESERVE=35  |  EMERALDS:7,350  TOMATOES:8,592
+  #13      31,753  |  ALPHA=0.35  SNIPE_RESERVE=30  |  EMERALDS:7,350  TOMATOES:8,470
+  #14      31,706  |  ALPHA=0.25  SNIPE_RESERVE=15  |  EMERALDS:7,350  TOMATOES:8,400
+  #15      31,689  |  ALPHA=0.3  SNIPE_RESERVE=20  |  EMERALDS:7,350  TOMATOES:8,548
+  #16      31,626  |  ALPHA=0.25  SNIPE_RESERVE=20  |  EMERALDS:7,350  TOMATOES:8,320
+  #17      31,608  |  ALPHA=0.25  SNIPE_RESERVE=30  |  EMERALDS:7,350  TOMATOES:8,113
+  #18      31,571  |  ALPHA=0.2  SNIPE_RESERVE=20  |  EMERALDS:7,350  TOMATOES:8,591
+  #19      31,542  |  ALPHA=0.3  SNIPE_RESERVE=15  |  EMERALDS:7,350  TOMATOES:8,401
+  #20      31,542  |  ALPHA=0.3  SNIPE_RESERVE=25  |  EMERALDS:7,350  TOMATOES:8,433
+
+  Stability: best=32,312  median=31,753  worst=31,428
+  Range: 884  (smaller = more robust)
