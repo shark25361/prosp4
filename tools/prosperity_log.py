@@ -237,6 +237,13 @@ class ProsperityLog:
 
     def _color(self, p, i=0): return self.COLORS.get(p, self.FALLBACK_COLORS[i % len(self.FALLBACK_COLORS)])
 
+    @staticmethod
+    def _rgba(hex_color, alpha):
+        """Convert '#rrggbb' + alpha (0-1) to 'rgba(r,g,b,a)' for Plotly."""
+        h = hex_color.lstrip("#")
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+        return f"rgba({r},{g},{b},{alpha})"
+
     def _layout(self, title="", height=400):
         return dict(template="plotly_dark", paper_bgcolor=self.DARK_BG, plot_bgcolor=self.SURFACE,
                     font=dict(color=self.TEXT, size=12), title=dict(text=title, font=dict(size=16)),
@@ -395,7 +402,7 @@ class ProsperityLog:
 
             fig.add_trace(go.Scatter(x=pos_ts, y=pos_vals, name=f"{p} pos",
                 fill="tozeroy", line=dict(color=self._color(p, i-1), width=1.2),
-                fillcolor=self._color(p, i-1) + "15", showlegend=False), row=1, col=i)
+                fillcolor=self._rgba(self._color(p, i-1), 0.08), showlegend=False), row=1, col=i)
             fig.add_hline(y=0, line_dash="dot", line_color="#556b8a", row=1, col=i)
             fig.add_hline(y=80, line_dash="dash", line_color="#ff5252", opacity=0.3, row=1, col=i)
             fig.add_hline(y=-80, line_dash="dash", line_color="#ff5252", opacity=0.3, row=1, col=i)
@@ -404,10 +411,10 @@ class ProsperityLog:
             buy_sizes = [t.quantity for t in pt if t.is_our_buy]
             sell_sizes = [t.quantity for t in pt if t.is_our_sell]
             if buy_sizes:
-                fig.add_trace(go.Histogram(x=buy_sizes, name="buy qty", marker_color="#00e67688",
+                fig.add_trace(go.Histogram(x=buy_sizes, name="buy qty", marker_color="rgba(0,230,118,0.53)",
                     showlegend=(i==1)), row=2, col=i)
             if sell_sizes:
-                fig.add_trace(go.Histogram(x=sell_sizes, name="sell qty", marker_color="#ff525288",
+                fig.add_trace(go.Histogram(x=sell_sizes, name="sell qty", marker_color="rgba(255,82,82,0.53)",
                     showlegend=(i==1)), row=2, col=i)
 
         layout = self._layout("Trade analysis", 500)
@@ -422,7 +429,7 @@ class ProsperityLog:
             rows = [a for a in self.activities if a.product == p]
             spreads = [a.spread for a in rows if a.spread is not None]
             if spreads:
-                fig.add_trace(go.Histogram(x=spreads, name=p, marker_color=self._color(p, i-1)+"88",
+                fig.add_trace(go.Histogram(x=spreads, name=p, marker_color=self._rgba(self._color(p, i-1), 0.53),
                     showlegend=False), row=1, col=i)
                 avg_s = sum(spreads)/len(spreads)
                 fig.add_vline(x=avg_s, line_dash="dash", line_color="#ffd740",
