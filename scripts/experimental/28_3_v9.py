@@ -1,12 +1,7 @@
 import math
 from typing import List, Optional
 
-try:
-    from datamodel import OrderDepth, TradingState, Order  # pyright: ignore[reportMissingImports]
-except ImportError:
-    from prosperity4bt.datamodel import OrderDepth, TradingState, Order
-
-
+from prosperity4bt.datamodel import OrderDepth, TradingState, Order
 class Trader:
     """
     v9 — v6 with ONE fix: correct the wall-ask bug.

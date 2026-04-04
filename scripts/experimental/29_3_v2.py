@@ -2,12 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict
 
-try:
-    from datamodel import OrderDepth, TradingState, Order  # pyright: ignore[reportMissingImports]
-except ImportError:
-    from prosperity4bt.datamodel import OrderDepth, TradingState, Order
-
-
+from prosperity4bt.datamodel import OrderDepth, TradingState, Order
 class Trader:
     # ── Tunable parameters ────────────────────────────────────────────
     # Tweak these based on backtest results. Do NOT touch the logic.

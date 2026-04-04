@@ -2,12 +2,7 @@ import math
 import json
 from typing import List, Dict
 
-try:
-    from datamodel import OrderDepth, TradingState, Order
-except ImportError:
-    from prosperity4bt.datamodel import OrderDepth, TradingState, Order
-
-
+from prosperity4bt.datamodel import OrderDepth, TradingState, Order
 class Trader:
     """
     v3 — lessons from v2 backtest failure:

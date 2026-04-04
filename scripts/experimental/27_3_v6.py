@@ -1,10 +1,6 @@
 from typing import List, Dict, Any
 
-try:
-    from datamodel import OrderDepth, TradingState, Order # pyright: ignore[reportMissingImports]
-except ImportError:
-    from prosperity4bt.datamodel import OrderDepth, TradingState, Order
-
+from prosperity4bt.datamodel import OrderDepth, TradingState, Order
 class Trader:
     def run(self, state: TradingState):
         result = {}
