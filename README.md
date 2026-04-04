@@ -51,7 +51,8 @@ prosp4/
 │   ├── p4_terminal.html    ← web dashboard (open in browser)
 │   ├── autocorr.py         ← autocorrelation analysis
 │   ├── grid_search.py      ← parameter sweep with parallelism
-│   └── bsm_lut.py          ← Black-Scholes lookup table generator
+│   ├── bsm_lut.py          ← Black-Scholes lookup table generator
+│   └── compare.bat         ← batch strategy comparator
 │
 ├── notebooks/              ← Jupyter analysis notebooks
 ├── logs/                   ← official submission logs (.json, .log)
@@ -60,9 +61,7 @@ prosp4/
 ├── lib/
 │   └── prosperity3bt/      ← backtester source (jmerle's P3, works for P4)
 │
-├── datamodel.py            ← official P4 datamodel (DO NOT EDIT)
 ├── run.bat                 ← backtester shortcut
-├── compare.bat             ← batch strategy comparator
 └── README.md               ← you are here
 ```
 
@@ -86,12 +85,7 @@ cd lib
 pip install -e .
 cd ..\..
 
-# 5. Add P4 product limits to backtester
-#    Edit lib\prosperity3bt\data.py — find LIMITS dict, add:
-#    "EMERALDS": 80,
-#    "TOMATOES": 80,
-
-# 6. Verify everything works
+# 5. Verify everything works
 run trader.py 0 --data .\p4_data
 ```
 
@@ -116,7 +110,7 @@ python tools\autocorr.py p4_data\round0\prices_round_0_day_-1.csv
 start tools\p4_terminal.html
 
 # Compare all strategies
-compare.bat
+tools\compare.bat
 ```
 
 ---
@@ -177,7 +171,7 @@ run experimental\test_strat.py 0 --data .\p4_data
 Runs every `.py` in `scripts\` through the backtester and shows PnL:
 
 ```powershell
-compare.bat
+tools\compare.bat
 ```
 
 ---
@@ -187,7 +181,7 @@ compare.bat
 ### Trader class structure (IMC required format)
 
 ```python
-from datamodel import OrderDepth, UserId, TradingState, Order
+from prosperity4bt.datamodel import OrderDepth, UserId, TradingState, Order
 from typing import List
 import jsonpickle
 
@@ -441,7 +435,7 @@ for m in smile.mispricings():
   the limit, ALL orders for that product are cancelled.
 - **Iterations:** 1,000 during testing, 10,000 for final scoring.
 - **Currency:** XIRECs (not SeaShells — that was P3).
-- **DO NOT edit `datamodel.py`** — must match official P4 version exactly.
+- **Datamodel** is provided by the `prosperity4bt` package (`prosperity4bt.datamodel`).
 
 ---
 
