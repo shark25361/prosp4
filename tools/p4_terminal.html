@@ -78,7 +78,7 @@ select{background:var(--s2);color:var(--t2);border:1px solid var(--border);paddi
 <div class="header">
 <button class="hb" onclick="tgSb()">&#9776;</button>
 <h1>P4 TERMINAL</h1>
-<div class="page-tabs"><button id="tabCmp" class="on" onclick="showPage('cmp')">Compare</button><button id="tabDet" onclick="showPage('det')">Detail</button></div>
+<div class="page-tabs"><button id="tabCmp" class="on" onclick="showPage('cmp')">Compare</button><button id="tabDet" onclick="showPage('det')">Detail</button><button id="tabMkt" onclick="showPage('mkt')">Market data</button></div>
 <span style="flex:1"></span>
 <span style="font-size:11px;color:var(--t3)">Prosperity 4</span>
 </div>
@@ -92,6 +92,7 @@ select{background:var(--s2);color:var(--t2);border:1px solid var(--border);paddi
 <div class="content" id="ct">
 <div id="pageCmp"></div>
 <div id="pageDet" style="display:none"><div class="empty" id="es"><h2>Select a strategy</h2><p>Click a strategy in the sidebar to view details</p></div><div id="db" style="display:none"></div></div>
+<div id="pageMkt" style="display:none"></div>
 </div>
 </div>
 <script>
@@ -101,8 +102,10 @@ function sv(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){if(S.length
 function tgSb(){document.querySelector('.sidebar').classList.toggle('hidden');requestAnimationFrame(()=>Object.values(CH).forEach(c=>c&&c.resize&&c.resize()))}
 function showPage(p){curPage=p;document.getElementById('pageCmp').style.display=p==='cmp'?'':'none';
 document.getElementById('pageDet').style.display=p==='det'?'':'none';
+document.getElementById('pageMkt').style.display=p==='mkt'?'':'none';
 document.getElementById('tabCmp').className=p==='cmp'?'on':'';document.getElementById('tabDet').className=p==='det'?'on':'';
-if(p==='cmp')renderCompare();else if(ai>=0)rD()}
+document.getElementById('tabMkt').className=p==='mkt'?'on':'';
+if(p==='cmp')renderCompare();else if(p==='det'&&ai>=0)rD();else if(p==='mkt')renderMktPage()}
 // File
 const fi=document.getElementById("fi"),ub=document.getElementById("ub");
 ub.addEventListener("dragover",e=>{e.preventDefault();ub.style.borderColor="var(--cyan)"});
@@ -274,13 +277,13 @@ h+=`<div class="m-card"><div class="label">Trades</div><div class="val">${ot.len
 h+=mk('tpnl','Total PnL','<div class="cw tall"><canvas id="cTP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>');
 h+=mk('pnl','PnL by product','<div class="cw tall"><canvas id="cP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>');
 pr.forEach(p=>h+=mk('ob_'+p,p+' order book','<div class="cw tall"><canvas id="cO_'+p+'"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>'));
-if(ht)pr.forEach(p=>h+=mk('ps_'+p,p+' position','<div class="cw"><canvas id="cPs_'+p+'"></canvas></div>'));
+if(ht)h+=mk('pos','Position (cumulative)','<div class="cw tall"><canvas id="cPos"></canvas></div>');
 h+=mk('bar','PnL breakdown','<div class="cw"><canvas id="cB"></canvas></div>');
 pr.forEach(p=>h+=mk('sp_'+p,p+' spread','<div class="cw"><canvas id="cSp_'+p+'"></canvas></div>'));
 if(ht)h+=mk('ttbl','Trade log','<div style="margin-bottom:6px"><select id="tf"><option value="A">All</option>'+pr.map(p=>'<option>'+p+'</option>').join('')+'</select></div><div class="tw" id="tt"></div>');
 h+=mk('atbl','Activity log','<div style="margin-bottom:6px"><select id="af"><option value="A">All</option>'+pr.map(p=>'<option>'+p+'</option>').join('')+'</select></div><div class="tw" id="at"></div>');
 db.innerHTML=h;
-dTP(D,pr,ot);dP(D,pr);pr.forEach(p=>dO(D,p,ot));if(ht)pr.forEach(p=>dPo(D,p,ot));dB(pr,pp);pr.forEach(p=>dSp(D,p));
+dTP(D,pr,ot);dP(D,pr);pr.forEach(p=>dO(D,p,ot));if(ht)drawCumPos(pr,ot);dB(pr,pp);pr.forEach(p=>dSp(D,p));
 if(ht){fT(ot);document.getElementById("tf").onchange=e=>fT(ot,e.target.value)}
 fA(D);document.getElementById("af").onchange=e=>fA(D,e.target.value);aP()}
 function mk(id,t,b){return`<div class="panel" data-id="${id}"><div class="panel-header" onclick="tp('${id}')"><h3>${t}</h3><span class="btn back-btn" onclick="restoreAll(event)">&#x2190;</span><span class="btn" onclick="mp('${id}',event)">_</span></div><div class="viz-nav" id="nav_${id}"></div><div class="panel-body">${b}</div></div>`}
@@ -300,7 +303,7 @@ chart.options.scales.y.min=Math.floor(yMin-margin);chart.options.scales.y.max=Ma
 function zo(){return{zoom:{wheel:{enabled:true,speed:0.1},pinch:{enabled:true},mode:'x',onZoomComplete:function({chart}){fitY(chart)}},
 pan:{enabled:true,mode:'x',onPanComplete:function({chart}){fitY(chart)}},limits:{x:{min:'original',max:'original',minRange:50}}}}
 function addDblReset(chart){if(!chart||!chart.canvas)return;chart.canvas.addEventListener('dblclick',()=>{chart.resetZoom();chart.options.scales.y.min=undefined;chart.options.scales.y.max=undefined;chart.update()})}
-function bo(z){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#8a9bb8",font:{size:9,family:"JetBrains Mono"}}},zoom:z?zo():undefined},scales:{x:{type:'linear',border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},y:{border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}}}}
+function bo(z){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#8a9bb8",font:{size:9,family:"JetBrains Mono"}}},zoom:z?zo():undefined,tooltip:{callbacks:{label:function(ctx){const meta=ctx.dataset._meta;if(meta&&meta[ctx.dataIndex]){const m=meta[ctx.dataIndex];return`${ctx.dataset.label}: ${m.price} × ${m.qty} (pos: ${m.pos})`}return ctx.dataset.label+': '+ctx.formattedValue}},titleFont:{family:'JetBrains Mono',size:10},bodyFont:{family:'JetBrains Mono',size:11},backgroundColor:'#1a2538',borderColor:'#2a4060',borderWidth:1}},scales:{x:{type:'linear',border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},y:{border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}}}}
 function dTP(D,pr,trades){const tsByTs={};D.R.forEach(r=>{if(!tsByTs[r.ts])tsByTs[r.ts]=0;tsByTs[r.ts]+=r.pnl});
 const totalData=Object.entries(tsByTs).map(([ts,pnl])=>({x:+ts,y:pnl})).sort((a,b)=>a.x-b.x);
 const pnlLookup={};totalData.forEach(d=>pnlLookup[d.x]=d.y);
@@ -308,8 +311,13 @@ const ds=[{label:"Total PnL",data:totalData,borderColor:"#18ffff",borderWidth:2,
 if(D.G.length)ds.push({label:"Official",data:D.G.map(g=>({x:g.ts,y:g.v})),borderColor:"#ffd740",borderWidth:1.5,pointRadius:0,borderDash:[4,3]});
 if(trades&&trades.length){const buys=trades.filter(t=>t.b==="SUBMISSION");const sells=trades.filter(t=>t.s==="SUBMISSION");
 const snapPnl=(ts)=>{const k=Object.keys(pnlLookup).map(Number).sort((a,b)=>a-b);let best=k[0];for(const t of k){if(t<=ts)best=t;else break}return pnlLookup[best]||0};
-if(buys.length)ds.push({label:"BUY",data:buys.map(t=>({x:t.ts,y:snapPnl(t.ts)})),borderWidth:0,pointRadius:5,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false});
-if(sells.length)ds.push({label:"SELL",data:sells.map(t=>({x:t.ts,y:snapPnl(t.ts)})),borderWidth:0,pointRadius:5,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false})}
+// Track running position for tooltip
+const allT=[...trades].sort((a,b)=>a.ts-b.ts);const posAt={};let rp=0;
+allT.forEach(t=>{rp+=t.b==="SUBMISSION"?t.q:-t.q;posAt[t.ts+'_'+t.sym+'_'+(t.b==="SUBMISSION"?'B':'S')]=rp});
+let bp=0;const buyMeta=buys.map(t=>{bp+=t.q;return{price:t.px,qty:t.q,pos:bp}});
+let sp2=0;const sellMeta=sells.map(t=>{sp2-=t.q;return{price:t.px,qty:t.q,pos:sp2}});
+if(buys.length)ds.push({label:"BUY",data:buys.map(t=>({x:t.ts,y:snapPnl(t.ts)})),_meta:buyMeta,borderWidth:0,pointRadius:5,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false});
+if(sells.length)ds.push({label:"SELL",data:sells.map(t=>({x:t.ts,y:snapPnl(t.ts)})),_meta:sellMeta,borderWidth:0,pointRadius:5,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false})}
 CH.tpnl=new Chart(document.getElementById("cTP"),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH.tpnl)}
 function dP(D,pr){const ds=[];if(D.G.length)ds.push({label:"Total",data:D.G.map(g=>({x:g.ts,y:g.v})),borderColor:"#18ffff",borderWidth:2,pointRadius:0,fill:{target:"origin",above:"rgba(24,255,255,.06)",below:"rgba(255,82,82,.06)"}});
 pr.forEach(p=>{const rw=D.R.filter(r=>r.p===p);ds.push({label:p,data:rw.map(r=>({x:r.ts,y:r.pnl})),borderColor:CC.g(p),borderWidth:1.5,pointRadius:0})});
@@ -321,12 +329,38 @@ function dO(D,p,trades){const rw=D.R.filter(r=>r.p===p),ds=[
 {label:"bid wall",data:rw.filter(r=>r.b2).map(r=>({x:r.ts,y:r.b2})),borderColor:"rgba(68,138,255,.6)",borderWidth:1.2,pointRadius:0,borderDash:[4,3]},
 {label:"ask wall",data:rw.filter(r=>r.a2).map(r=>({x:r.ts,y:r.a2})),borderColor:"rgba(255,82,82,.6)",borderWidth:1.2,pointRadius:0,borderDash:[4,3]}];
 const pt=trades.filter(t=>t.sym===p),bu=pt.filter(t=>t.b==="SUBMISSION"),se=pt.filter(t=>t.s==="SUBMISSION");
-if(bu.length)ds.push({label:"BUY",data:bu.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:4,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false});
-if(se.length)ds.push({label:"SELL",data:se.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:4,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false});
+// Track cumulative position per product for tooltip
+const sorted=[...pt].sort((a,b)=>a.ts-b.ts);let cpos=0;const posMap={};
+sorted.forEach(t=>{cpos+=t.b==="SUBMISSION"?t.q:-t.q;posMap[t.ts+'_'+(t.b==="SUBMISSION"?'B':'S')+'_'+t.px]=cpos});
+if(bu.length){const meta=bu.map(t=>({price:t.px,qty:t.q,pos:posMap[t.ts+'_B_'+t.px]||0}));
+ds.push({label:"BUY",data:bu.map(t=>({x:t.ts,y:t.px})),_meta:meta,borderWidth:0,pointRadius:4,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false})}
+if(se.length){const meta=se.map(t=>({price:t.px,qty:t.q,pos:posMap[t.ts+'_S_'+t.px]||0}));
+ds.push({label:"SELL",data:se.map(t=>({x:t.ts,y:t.px})),_meta:meta,borderWidth:0,pointRadius:4,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false})}
 CH['ob_'+p]=new Chart(document.getElementById("cO_"+p),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH['ob_'+p])}
-function dPo(D,p,trades){const pt=trades.filter(t=>t.sym===p).sort((a,b)=>a.ts-b.ts);if(!pt.length)return;
-let pos=0;const data=[];pt.forEach(t=>{pos+=t.b==="SUBMISSION"?t.q:-t.q;data.push({x:t.ts,y:pos})});
-CH['ps_'+p]=new Chart(document.getElementById("cPs_"+p),{type:"line",data:{datasets:[{label:"pos",data,borderColor:"#18ffff",borderWidth:1.2,pointRadius:0,fill:{target:"origin",above:"rgba(24,255,255,.06)",below:"rgba(255,82,82,.06)"}}]},options:bo(false)})}
+function drawCumPos(pr,trades){
+const ds=[];const allTs=new Set();
+const posData={};
+// Per-product cumulative position
+pr.forEach((p,i)=>{
+const pt=trades.filter(t=>t.sym===p).sort((a,b)=>a.ts-b.ts);
+let pos=0;const data=[];
+pt.forEach(t=>{pos+=t.b==="SUBMISSION"?t.q:-t.q;data.push({x:t.ts,y:pos});allTs.add(t.ts)});
+posData[p]=data;
+ds.push({label:p,data,borderColor:CC.g(p),borderWidth:1.5,pointRadius:0})});
+// Net total position across all products
+const sortedTs=[...allTs].sort((a,b)=>a-b);
+const cumByProduct={};pr.forEach(p=>cumByProduct[p]=0);
+const netData=[];
+sortedTs.forEach(ts=>{
+pr.forEach(p=>{const match=posData[p].find(d=>d.x===ts);if(match)cumByProduct[p]=match.y});
+netData.push({x:ts,y:Object.values(cumByProduct).reduce((a,b)=>a+b,0)})});
+ds.push({label:'Net total',data:netData,borderColor:'#18ffff',borderWidth:2,pointRadius:0,borderDash:[6,3],
+fill:{target:'origin',above:'rgba(24,255,255,.04)',below:'rgba(255,82,82,.04)'}});
+// Limit lines
+const maxTs=sortedTs.length?sortedTs[sortedTs.length-1]:200000;const minTs=sortedTs.length?sortedTs[0]:0;
+ds.push({label:'+80 limit',data:[{x:minTs,y:80},{x:maxTs,y:80}],borderColor:'rgba(255,82,82,.3)',borderWidth:1,borderDash:[4,4],pointRadius:0});
+ds.push({label:'-80 limit',data:[{x:minTs,y:-80},{x:maxTs,y:-80}],borderColor:'rgba(255,82,82,.3)',borderWidth:1,borderDash:[4,4],pointRadius:0});
+CH.pos=new Chart(document.getElementById("cPos"),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH.pos)}
 function dB(pr,pp){const v=pr.map(p=>pp[p]||0);CH.bar=new Chart(document.getElementById("cB"),{type:"bar",data:{labels:pr,datasets:[{data:v,backgroundColor:v.map(x=>x>=0?"rgba(0,230,118,.5)":"rgba(255,82,82,.5)"),borderRadius:4}]},options:{...bo(false),plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#556b8a",font:{size:9}},grid:{display:false}},y:{ticks:{color:"#556b8a",font:{size:9}},grid:{color:"rgba(255,255,255,.03)"}}}}})}
 function dSp(D,p){const rw=D.R.filter(r=>r.p===p&&r.a1&&r.b1),sp=rw.map(r=>r.a1-r.b1);if(!sp.length)return;
 const bn={};sp.forEach(s=>bn[s]=(bn[s]||0)+1);const lb=[],vl=[];for(let i=Math.min(...sp);i<=Math.max(...sp);i++){lb.push(i);vl.push(bn[i]||0)}
@@ -335,6 +369,343 @@ function fT(trades,f){const sh=(!f||f==="A")?trades:trades.filter(t=>t.sym===f);
 document.getElementById("tt").innerHTML=`<table><thead><tr><th>ts</th><th>side</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh.slice(-300).map(t=>{const sd=t.b==="SUBMISSION"?"BUY":"SELL";return`<tr><td>${t.ts}</td><td class="${sd==='BUY'?'pos':'neg'}">${sd}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`}).join('')}</tbody></table>`}
 function fA(D,f){const rw=(!f||f==="A")?D.R:D.R.filter(r=>r.p===f);
 document.getElementById("at").innerHTML=`<table><thead><tr><th>ts</th><th>prod</th><th>bid1</th><th>bv1</th><th>ask1</th><th>av1</th><th>mid</th><th>pnl</th></tr></thead><tbody>${rw.slice(-300).map(r=>`<tr><td>${r.ts}</td><td>${r.p}</td><td style="color:#448aff">${r.b1||''}</td><td>${r.bv1||''}</td><td style="color:#ff5252">${r.a1||''}</td><td>${r.av1||''}</td><td>${r.mid}</td><td class="${r.pnl>=0?'pos':'neg'}">${r.pnl.toFixed(1)}</td></tr>`).join('')}</tbody></table>`}
+
+// ═══════════════════════════════════════════════════════
+//  PAGE 3: MARKET DATA (raw round data)
+// ═══════════════════════════════════════════════════════
+let mktData={prices:[],trades:[],products:[]};
+let mktCharts={};
+
+function renderMktPage(){
+const el=document.getElementById('pageMkt');
+el.innerHTML=`<div style="margin-bottom:16px">
+<div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Round 0 — upload data files</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:600px">
+<label class="upload-btn" style="padding:8px 12px;font-size:10px" id="mktUp0">
+<span id="mktL0">prices_round_0_day_-1.csv</span><input type="file" id="mktF0" accept=".csv" data-slot="p1">
+</label>
+<label class="upload-btn" style="padding:8px 12px;font-size:10px" id="mktUp1">
+<span id="mktL1">prices_round_0_day_-2.csv</span><input type="file" id="mktF1" accept=".csv" data-slot="p2">
+</label>
+<label class="upload-btn" style="padding:8px 12px;font-size:10px" id="mktUp2">
+<span id="mktL2">trades_round_0_day_-1.csv</span><input type="file" id="mktF2" accept=".csv" data-slot="t1">
+</label>
+<label class="upload-btn" style="padding:8px 12px;font-size:10px" id="mktUp3">
+<span id="mktL3">trades_round_0_day_-2.csv</span><input type="file" id="mktF3" accept=".csv" data-slot="t2">
+</label>
+</div>
+<div style="font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace;margin-top:8px" id="mktStatus">No data loaded</div>
+</div>
+<div id="mktDash"></div>`;
+
+for(let i=0;i<4;i++){
+const fi=document.getElementById('mktF'+i);
+const lb=document.getElementById('mktUp'+i);
+fi.addEventListener('change',e=>{if(e.target.files[0]){loadMktSlot(e.target.files[0],e.target.dataset.slot,i);e.target.value=""}});
+lb.addEventListener('dragover',e=>{e.preventDefault();lb.style.borderColor='var(--cyan)'});
+lb.addEventListener('dragleave',()=>{lb.style.borderColor=''});
+lb.addEventListener('drop',e=>{e.preventDefault();lb.style.borderColor='';
+if(e.dataTransfer.files[0])loadMktSlot(e.dataTransfer.files[0],fi.dataset.slot,i)})}}
+
+function loadMktSlot(f,slot,idx){
+const r=new FileReader();r.onload=e=>{
+const t=e.target.result,lines=t.trim().split('\n'),hdr=lines[0];
+
+// Clear previous data for this slot
+if(slot==='p1')mktData.prices=mktData.prices.filter(r=>r.day!==-1);
+if(slot==='p2')mktData.prices=mktData.prices.filter(r=>r.day!==-2);
+if(slot==='t1')mktData.trades=mktData.trades.filter(t=>!t._slot||t._slot!=='t1');
+if(slot==='t2')mktData.trades=mktData.trades.filter(t=>!t._slot||t._slot!=='t2');
+
+if(hdr.includes('bid_price')){
+for(let i=1;i<lines.length;i++){const c=lines[i].split(';');if(c.length<16)continue;
+mktData.prices.push({day:+c[0],ts:+c[1],p:c[2].trim(),b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),
+a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),mid:sf(c[15])})}
+}else if(hdr.includes('buyer')||hdr.includes('seller')){
+for(let i=1;i<lines.length;i++){const c=lines[i].split(';');if(c.length<7)continue;
+mktData.trades.push({ts:+c[0],buyer:c[1]||'',seller:c[2]||'',sym:c[3].trim(),px:parseFloat(c[5]),q:+c[6],_slot:slot})}
+}
+
+// Update label
+document.getElementById('mktL'+idx).textContent=f.name+' ✓';
+document.getElementById('mktUp'+idx).style.borderColor='var(--green)';
+document.getElementById('mktUp'+idx).style.color='var(--green)';
+
+mktData.products=[...new Set(mktData.prices.map(r=>r.p))].sort();
+document.getElementById('mktStatus').textContent=mktData.prices.length+' price rows, '+mktData.trades.length+' trades, '+mktData.products.length+' products';
+renderMktDash()};r.readAsText(f)}
+
+function renderMktDash(){
+Object.values(mktCharts).forEach(c=>c&&c.destroy&&c.destroy());mktCharts={};
+const el=document.getElementById('mktDash');if(!mktData.products.length){el.innerHTML='';return}
+const pr=mktData.products;
+const days=[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b);
+
+let h=`<div class="metrics">
+<div class="m-card"><div class="label">Products</div><div class="val">${pr.join(', ')}</div></div>
+<div class="m-card"><div class="label">Days</div><div class="val">${days.map(d=>'day '+d).join(', ')}</div></div>
+<div class="m-card"><div class="label">Price rows</div><div class="val">${mktData.prices.length.toLocaleString()}</div></div>
+<div class="m-card"><div class="label">Trades</div><div class="val">${mktData.trades.length.toLocaleString()}</div></div>
+</div>`;
+
+// ── STATISTICAL SUMMARY ──────────────────────────────
+h+=`<div class="panel"><div class="panel-header"><h3>Asset statistics</h3></div><div class="panel-body">
+<table class="cmp-tbl"><thead><tr>
+<th style="text-align:left">Metric</th>${pr.map(p=>'<th>'+p+'</th>').join('')}
+</tr></thead><tbody id="statBody"></tbody></table></div></div>`;
+
+// Autocorrelation chart
+h+=`<div class="panel"><div class="panel-header"><h3>Return autocorrelation</h3></div>
+<div class="panel-body"><div class="cw tall"><canvas id="mktAcf"></canvas></div>
+<div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;margin-top:4px">Negative lag-1 = mean-reverting | Positive = trending | Near zero = random walk | *** = significant</div></div></div>`;
+
+// Return distribution
+h+=`<div class="panel"><div class="panel-header"><h3>Return distribution</h3></div>
+<div class="panel-body"><div class="cw tall"><canvas id="mktRetDist"></canvas></div></div></div>`;
+
+// Volume profile
+h+=`<div class="panel"><div class="panel-header"><h3>Trade size distribution</h3></div>
+<div class="panel-body"><div class="cw"><canvas id="mktTradeSz"></canvas></div></div></div>`;
+
+// Day selector tabs
+h+=`<div class="tabs" style="margin-bottom:12px" id="mktDayTabs">
+<button class="on" onclick="switchMktDay('all')">All days</button>`;
+days.forEach(d=>{h+=`<button onclick="switchMktDay(${d})">Day ${d}</button>`});
+h+=`</div>`;
+
+// Per day per product charts
+h+=`<div id="mktChartArea"></div>`;
+
+// Trade volume by product
+h+=`<div class="panel"><div class="panel-header"><h3>Trade volume by product</h3></div>
+<div class="panel-body"><div class="cw"><canvas id="mktVol"></canvas></div></div></div>`;
+
+// Trades table
+h+=`<div class="panel"><div class="panel-header"><h3>Market trades</h3></div><div class="panel-body">
+<div style="margin-bottom:6px;display:flex;gap:6px">
+<select id="mktTf"><option value="A">All products</option>${pr.map(p=>'<option>'+p+'</option>').join('')}</select>
+<select id="mktDf"><option value="A">All days</option>${days.map(d=>'<option value="'+d+'">Day '+d+'</option>').join('')}</select>
+</div>
+<div class="tw" id="mktTbl"></div></div></div>`;
+
+el.innerHTML=h;
+mktData._curDay='all';
+drawMktDay('all');
+drawMktVol(pr);
+computeStats(pr,days);
+drawAcf(pr);
+drawRetDist(pr);
+drawTradeSizes(pr);
+fillMktTrades();
+document.getElementById('mktTf').onchange=()=>fillMktTrades();
+document.getElementById('mktDf').onchange=()=>fillMktTrades()}
+
+function switchMktDay(day){
+mktData._curDay=day;
+document.querySelectorAll('#mktDayTabs button').forEach(b=>b.className=b.textContent===(day==='all'?'All days':'Day '+day)?'on':'');
+drawMktDay(day)}
+
+function drawMktDay(day){
+Object.keys(mktCharts).forEach(k=>{if(k.startsWith('ob_')||k.startsWith('sp_')){mktCharts[k].destroy();delete mktCharts[k]}});
+const pr=mktData.products;
+const area=document.getElementById('mktChartArea');
+const days=day==='all'?[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b):[day];
+let h='';
+
+days.forEach(d=>{
+h+=`<div style="margin-bottom:4px;font-size:10px;color:var(--amber);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;padding:8px 0 4px">Day ${d}</div>`;
+pr.forEach(p=>{
+const uid=d+'_'+p;
+h+=`<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — price + trades</h3></div>
+<div class="panel-body"><div class="cw tall"><canvas id="mktOb_${uid}"></canvas></div>
+<div class="zh">scroll zoom | drag pan | dblclick reset</div></div></div>`;
+h+=`<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — spread</h3></div>
+<div class="panel-body"><div class="cw"><canvas id="mktSp_${uid}"></canvas></div></div></div>`;
+})});
+area.innerHTML=h;
+
+days.forEach(d=>{pr.forEach(p=>{
+const uid=d+'_'+p;
+drawMktOb(p,d,uid);
+drawMktSpread(p,d,uid)})})}
+
+function drawMktOb(p,day,uid){
+const rows=mktData.prices.filter(r=>r.p===p&&r.day===day);
+const trades=mktData.trades.filter(t=>t.sym===p);
+// Match trades to day by timestamp range
+const tsMin=rows.length?Math.min(...rows.map(r=>r.ts)):0;
+const tsMax=rows.length?Math.max(...rows.map(r=>r.ts)):Infinity;
+const dayTrades=trades.filter(t=>t.ts>=tsMin&&t.ts<=tsMax);
+
+const ds=[
+{label:'mid',data:rows.map(r=>({x:r.ts,y:r.mid})),borderColor:'#8a9bb8',borderWidth:1,pointRadius:0,borderDash:[3,3]},
+{label:'bid1',data:rows.filter(r=>r.b1).map(r=>({x:r.ts,y:r.b1})),borderColor:'#448aff',borderWidth:.8,pointRadius:0},
+{label:'ask1',data:rows.filter(r=>r.a1).map(r=>({x:r.ts,y:r.a1})),borderColor:'#ff5252',borderWidth:.8,pointRadius:0},
+{label:'bid wall',data:rows.filter(r=>r.b2).map(r=>({x:r.ts,y:r.b2})),borderColor:'rgba(68,138,255,.6)',borderWidth:1.2,pointRadius:0,borderDash:[4,3]},
+{label:'ask wall',data:rows.filter(r=>r.a2).map(r=>({x:r.ts,y:r.a2})),borderColor:'rgba(255,82,82,.6)',borderWidth:1.2,pointRadius:0,borderDash:[4,3]}];
+
+if(dayTrades.length){
+const buys=dayTrades.filter(t=>!t.buyer&&t.seller);
+const sells=dayTrades.filter(t=>t.buyer&&!t.seller);
+const neutral=dayTrades.filter(t=>!t.buyer&&!t.seller);
+if(buys.length)ds.push({label:'sell trades',data:buys.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:3,pointBackgroundColor:'rgba(255,82,82,.5)',showLine:false});
+if(sells.length)ds.push({label:'buy trades',data:sells.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:3,pointBackgroundColor:'rgba(0,230,118,.5)',showLine:false});
+if(neutral.length)ds.push({label:'trades',data:neutral.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:2,pointBackgroundColor:'rgba(255,215,64,.4)',showLine:false})}
+
+mktCharts['ob_'+uid]=new Chart(document.getElementById('mktOb_'+uid),{type:'line',data:{datasets:ds},options:bo(true)});addDblReset(mktCharts['ob_'+uid])}
+
+function drawMktSpread(p,day,uid){
+const rows=mktData.prices.filter(r=>r.p===p&&r.day===day&&r.a1&&r.b1);
+const sp=rows.map(r=>r.a1-r.b1);if(!sp.length)return;
+const bn={};sp.forEach(s=>bn[s]=(bn[s]||0)+1);const lb=[],vl=[];
+for(let i=Math.min(...sp);i<=Math.max(...sp);i++){lb.push(i);vl.push(bn[i]||0)}
+const c=CC.g(p);
+mktCharts['sp_'+uid]=new Chart(document.getElementById('mktSp_'+uid),{type:'bar',data:{labels:lb,datasets:[{data:vl,backgroundColor:c+'77',borderRadius:3}]},
+options:{...bo(false),plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#556b8a',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#556b8a',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+
+function drawMktVol(pr){
+const days=[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b);
+const datasets=days.map((d,i)=>({
+label:'Day '+d,
+data:pr.map(p=>mktData.trades.filter(t=>t.sym===p&&(()=>{const rows=mktData.prices.filter(r=>r.p===p&&r.day===d);if(!rows.length)return false;const mn=Math.min(...rows.map(r=>r.ts)),mx=Math.max(...rows.map(r=>r.ts));return t.ts>=mn&&t.ts<=mx})()).reduce((a,t)=>a+t.q,0)),
+backgroundColor:clrs[i%clrs.length]+'88',borderRadius:4}));
+mktCharts.vol=new Chart(document.getElementById('mktVol'),{type:'bar',data:{labels:pr,datasets},
+options:{...bo(false),plugins:{legend:{labels:{color:'#8a9bb8',font:{size:9,family:'JetBrains Mono'}}}},scales:{x:{ticks:{color:'#556b8a',font:{size:9}},grid:{display:false}},y:{title:{display:true,text:'Volume',color:'#556b8a'},ticks:{color:'#556b8a',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+
+function fillMktTrades(){
+const pf=document.getElementById('mktTf').value;
+const df=document.getElementById('mktDf').value;
+let sh=mktData.trades;
+if(pf&&pf!=='A')sh=sh.filter(t=>t.sym===pf);
+if(df&&df!=='A'){const day=+df;const rows=mktData.prices.filter(r=>r.day===day);
+if(rows.length){const mn=Math.min(...rows.map(r=>r.ts)),mx=Math.max(...rows.map(r=>r.ts));sh=sh.filter(t=>t.ts>=mn&&t.ts<=mx)}}
+document.getElementById('mktTbl').innerHTML=`<table><thead><tr><th>ts</th><th>buyer</th><th>seller</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh.slice(-500).map(t=>
+`<tr><td>${t.ts}</td><td>${t.buyer||'—'}</td><td>${t.seller||'—'}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`).join('')}</tbody></table>`}
+
+// ═══════════════════════════════════════════════════════
+//  STATISTICAL ENGINE
+// ═══════════════════════════════════════════════════════
+function getMids(p){return mktData.prices.filter(r=>r.p===p).sort((a,b)=>a.ts-b.ts).map(r=>r.mid)}
+function getReturns(mids){const r=[];for(let i=1;i<mids.length;i++)r.push(mids[i]-mids[i-1]);return r}
+function mean(a){return a.length?a.reduce((s,v)=>s+v,0)/a.length:0}
+function std(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)}
+function acf(a,lag){const n=a.length,m=mean(a),v=std(a)**2;if(v===0||lag>=n)return 0;
+let s=0;for(let i=0;i<n-lag;i++)s+=(a[i]-m)*(a[i+lag]-m);return s/(n*v)}
+function percentile(a,p){const s=[...a].sort((x,y)=>x-y);const i=Math.floor(s.length*p/100);return s[Math.min(i,s.length-1)]}
+function skewness(a){const m=mean(a),s=std(a);if(s===0)return 0;return a.reduce((acc,v)=>acc+((v-m)/s)**3,0)/a.length}
+function kurtosis(a){const m=mean(a),s=std(a);if(s===0)return 0;return a.reduce((acc,v)=>acc+((v-m)/s)**4,0)/a.length-3}
+
+function computeStats(pr,days){
+const body=document.getElementById('statBody');if(!body)return;
+const stats={};
+pr.forEach(p=>{
+const mids=getMids(p);const rets=getReturns(mids);
+const rows=mktData.prices.filter(r=>r.p===p);
+const spreads=rows.filter(r=>r.a1&&r.b1).map(r=>r.a1-r.b1);
+const trades=mktData.trades.filter(t=>t.sym===p);
+const wallMids=rows.filter(r=>r.b2&&r.a2).map(r=>(r.b2+r.a2)/2);
+const acf1=rets.length>1?acf(rets,1):0;
+const acf2=rets.length>2?acf(rets,2):0;
+const conf=rets.length>0?1.96/Math.sqrt(rets.length):1;
+
+stats[p]={
+mid_min:Math.min(...mids),mid_max:Math.max(...mids),mid_mean:mean(mids),
+ret_mean:mean(rets),ret_std:std(rets),ret_absavg:mean(rets.map(Math.abs)),
+ret_skew:skewness(rets),ret_kurt:kurtosis(rets),
+ret_min:rets.length?Math.min(...rets):0,ret_max:rets.length?Math.max(...rets):0,
+sp_mean:mean(spreads),sp_min:spreads.length?Math.min(...spreads):0,sp_max:spreads.length?Math.max(...spreads):0,
+sp_mode:(()=>{const bn={};spreads.forEach(s=>bn[s]=(bn[s]||0)+1);let mk=0,mv=0;Object.entries(bn).forEach(([k,v])=>{if(v>mv){mv=v;mk=+k}});return mk})(),
+trade_count:trades.length,trade_vol:trades.reduce((a,t)=>a+t.q,0),
+trade_avg_size:trades.length?trades.reduce((a,t)=>a+t.q,0)/trades.length:0,
+trade_avg_price:trades.length?mean(trades.map(t=>t.px)):0,
+acf1,acf2,conf,
+classification:acf1<-0.1?'MEAN-REVERTING':acf1>0.1?'TRENDING':'RANDOM WALK',
+pegged:std(mids)<1?'YES':'NO',
+ticks:mids.length,
+p5:percentile(rets,5),p95:percentile(rets,95),
+}});
+
+const rows=[
+['Classification',...pr.map(p=>`<span style="color:${stats[p].classification==='MEAN-REVERTING'?'var(--green)':stats[p].classification==='TRENDING'?'var(--amber)':'var(--t2)'}">${stats[p].classification}</span>`)],
+['Pegged',...pr.map(p=>stats[p].pegged==='YES'?'<span class="pos">YES</span>':'NO')],
+['',''],
+['Price range',...pr.map(p=>`${Math.round(stats[p].mid_min)} — ${Math.round(stats[p].mid_max)}`)],
+['Price mean',...pr.map(p=>stats[p].mid_mean.toFixed(1))],
+['Ticks',...pr.map(p=>stats[p].ticks.toLocaleString())],
+['',''],
+['Avg spread',...pr.map(p=>stats[p].sp_mean.toFixed(1))],
+['Spread range',...pr.map(p=>`${stats[p].sp_min} — ${stats[p].sp_max}`)],
+['Spread mode',...pr.map(p=>stats[p].sp_mode)],
+['',''],
+['Return mean',...pr.map(p=>stats[p].ret_mean.toFixed(4))],
+['Return std (σ)',...pr.map(p=>stats[p].ret_std.toFixed(4))],
+['Avg |return|',...pr.map(p=>stats[p].ret_absavg.toFixed(4))],
+['Return min',...pr.map(p=>stats[p].ret_min.toFixed(1))],
+['Return max',...pr.map(p=>stats[p].ret_max.toFixed(1))],
+['Return 5th %ile',...pr.map(p=>stats[p].p5.toFixed(2))],
+['Return 95th %ile',...pr.map(p=>stats[p].p95.toFixed(2))],
+['Skewness',...pr.map(p=>stats[p].ret_skew.toFixed(3))],
+['Excess kurtosis',...pr.map(p=>stats[p].ret_kurt.toFixed(3))],
+['',''],
+['Autocorr lag-1',...pr.map(p=>{const v=stats[p].acf1;const sig=Math.abs(v)>stats[p].conf;return`<span style="color:${sig?'var(--cyan)':'var(--t2)'}${sig?';font-weight:600':''}">${v.toFixed(4)}${sig?' ***':''}</span>`})],
+['Autocorr lag-2',...pr.map(p=>stats[p].acf2.toFixed(4))],
+['95% conf bound',...pr.map(p=>'±'+stats[p].conf.toFixed(4))],
+['',''],
+['Trade count',...pr.map(p=>stats[p].trade_count.toLocaleString())],
+['Total volume',...pr.map(p=>stats[p].trade_vol.toLocaleString())],
+['Avg trade size',...pr.map(p=>stats[p].trade_avg_size.toFixed(1))],
+['Avg trade price',...pr.map(p=>stats[p].trade_avg_price.toFixed(1))],
+];
+
+body.innerHTML=rows.map(r=>{
+if(r[0]===''&&r[1]==='')return'<tr><td colspan="'+(pr.length+1)+'" style="height:8px;border:none"></td></tr>';
+return'<tr><td style="text-align:left;color:var(--t2)">'+r[0]+'</td>'+r.slice(1).map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')}
+
+function drawAcf(pr){
+if(mktCharts.acf)mktCharts.acf.destroy();
+const maxLag=20;const ds=[];
+pr.forEach((p,i)=>{
+const rets=getReturns(getMids(p));
+const vals=[];for(let l=1;l<=maxLag;l++)vals.push(acf(rets,l));
+ds.push({label:p,data:vals.map((v,j)=>({x:j+1,y:v})),borderColor:CC.g(p),borderWidth:2,pointRadius:3,pointBackgroundColor:CC.g(p)})});
+// Add confidence bounds
+const n=getMids(pr[0]).length;const conf=1.96/Math.sqrt(n);
+ds.push({label:'+95%',data:[{x:1,y:conf},{x:maxLag,y:conf}],borderColor:'rgba(255,215,64,.4)',borderWidth:1,borderDash:[4,4],pointRadius:0});
+ds.push({label:'-95%',data:[{x:1,y:-conf},{x:maxLag,y:-conf}],borderColor:'rgba(255,215,64,.4)',borderWidth:1,borderDash:[4,4],pointRadius:0});
+ds.push({label:'zero',data:[{x:1,y:0},{x:maxLag,y:0}],borderColor:'rgba(255,255,255,.1)',borderWidth:1,pointRadius:0});
+mktCharts.acf=new Chart(document.getElementById('mktAcf'),{type:'line',data:{datasets:ds},
+options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Lag',color:'#556b8a'},min:0.5,max:maxLag+0.5,
+border:{color:'#2a4060',width:1},ticks:{stepSize:1,color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}},
+y:{title:{display:true,text:'Autocorrelation',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+
+function drawRetDist(pr){
+if(mktCharts.retDist)mktCharts.retDist.destroy();
+const ds=[];
+pr.forEach((p,i)=>{
+const rets=getReturns(getMids(p));
+const mn=Math.floor(Math.min(...rets)),mx=Math.ceil(Math.max(...rets));
+const bn={};rets.forEach(r=>{const k=Math.round(r);bn[k]=(bn[k]||0)+1});
+const data=[];for(let v=mn;v<=mx;v++)data.push({x:v,y:bn[v]||0});
+ds.push({label:p,data,borderColor:CC.g(p),backgroundColor:CC.g(p)+'33',borderWidth:1.5,pointRadius:0,fill:true})});
+mktCharts.retDist=new Chart(document.getElementById('mktRetDist'),{type:'line',data:{datasets:ds},
+options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Return (ticks)',color:'#556b8a'},
+border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}},
+y:{title:{display:true,text:'Frequency',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+
+function drawTradeSizes(pr){
+if(mktCharts.tradeSz)mktCharts.tradeSz.destroy();
+const ds=[];
+pr.forEach((p,i)=>{
+const trades=mktData.trades.filter(t=>t.sym===p);
+const sizes=trades.map(t=>t.q);
+const bn={};sizes.forEach(s=>bn[s]=(bn[s]||0)+1);
+const data=Object.entries(bn).map(([k,v])=>({x:+k,y:v})).sort((a,b)=>a.x-b.x);
+ds.push({label:p,data,backgroundColor:CC.g(p)+'88',borderColor:CC.g(p),borderWidth:1,borderRadius:3})});
+mktCharts.tradeSz=new Chart(document.getElementById('mktTradeSz'),{type:'bar',data:{datasets:ds},
+options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Trade size (qty)',color:'#556b8a'},
+border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{display:false}},
+y:{title:{display:true,text:'Count',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+
 
 // Init
 rS();renderCompare();

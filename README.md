@@ -83,7 +83,7 @@ pip install jsonpickle orjson tqdm ipython numpy pandas matplotlib plotly
 # 4. Install backtester from source
 cd lib
 pip install -e .
-cd ..\..
+cd ..
 
 # 5. Verify everything works
 run trader.py 0 --data .\p4_data

@@ -24,7 +24,8 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 #  Define your parameter grid here
 # =====================================================================
 PARAM_GRID = {
-    
+    "EMA_WINDOW": [20, 30, 40, 50, 75, 100],
+    "SKEW_K": [1, 2, 3, 4, 5],
 }
 
 # Max parallel workers (default: CPU count)
@@ -62,7 +63,7 @@ def run_single(args):
 
     try:
         proc = subprocess.run(
-            [sys.executable, "-m", "prosperity4bt", str(script_path)] + bt_args + ["--merge-pnl", "--no-out"],
+            [sys.executable, "-m", "prosperity3bt", str(script_path)] + bt_args + ["--merge-pnl", "--no-out"],
             capture_output=True,
             text=True,
             timeout=120,
@@ -200,7 +201,7 @@ def main():
             name_parts = "_".join(f"{k}{str(v).replace('.', '_')}" for k, v in last_params.items())
             last_script = grid_dir / f"run_{name_parts}.py"
             relative_last = last_script.relative_to(project_dir)
-            debug_cmd = [sys.executable, "-m", "prosperity4bt", str(relative_last)] + bt_args + ["--merge-pnl"]
+            debug_cmd = [sys.executable, "-m", "prosperity3bt", str(relative_last)] + bt_args + ["--merge-pnl"]
             print(f"\n  Debug: running last combo with visible output...")
             print(f"  Command: {' '.join(debug_cmd)}")
             subprocess.run(debug_cmd, cwd=str(project_dir))
