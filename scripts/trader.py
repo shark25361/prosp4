@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict
 
-from datamodel import OrderDepth, TradingState, Order
+from prosperity4bt.datamodel import OrderDepth, TradingState, Order
 class Trader:
     def run(self, state: TradingState):
         result = {}

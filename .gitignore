@@ -2,3 +2,6 @@
 __pycache__
 prosp4/__pycache__
 *.egg-info/
+scripts/grid_runs/
+backtests/
+venv/
