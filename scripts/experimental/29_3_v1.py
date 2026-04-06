@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from datamodel import OrderDepth, TradingState, Order
 class Trader:
     def run(self, state: TradingState):
         result = {}
@@ -113,8 +113,15 @@ class Trader:
                 # FIX 2: α raised from 0.20 → 0.35.
                 # 0.20 was too sluggish for volatile tomatoes — fair price
                 # lagged shocks by ~10 ticks. 0.35 halves that lag.
-                ALPHA = 0.25
+                # Adaptive EMA: speed up when mid diverges from EMA
+                # (regime shift), slow down in normal conditions.
+                BASE_ALPHA = 0.25
                 prev_ema = ema_map.get(product)
+                if prev_ema is not None:
+                    deviation = abs(blended_mid - prev_ema)
+                    ALPHA = min(0.6, BASE_ALPHA + max(0, deviation - 3.0) * 0.1)
+                else:
+                    ALPHA = BASE_ALPHA
                 t_ema = (
                     blended_mid if prev_ema is None
                     else blended_mid * ALPHA + prev_ema * (1.0 - ALPHA)

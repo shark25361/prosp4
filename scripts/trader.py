@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from datamodel import OrderDepth, TradingState, Order
 class Trader:
     def run(self, state: TradingState):
         result = {}
@@ -113,13 +113,17 @@ class Trader:
                 # FIX 2: α raised from 0.20 → 0.35.
                 # 0.20 was too sluggish for volatile tomatoes — fair price
                 # lagged shocks by ~10 ticks. 0.35 halves that lag.
-                # Adaptive EMA: speed up when mid diverges from EMA
-                # (regime shift), slow down in normal conditions.
+                # Adaptive alpha: when mid diverges from EMA by more
+                # than ~3 ticks, the EMA is stale (regime shift).
+                # Speed up to catch the move, then slow back down.
                 BASE_ALPHA = 0.25
                 prev_ema = ema_map.get(product)
                 if prev_ema is not None:
                     deviation = abs(blended_mid - prev_ema)
-                    ALPHA = min(0.6, BASE_ALPHA + max(0, deviation - 3.0) * 0.1)
+                    if deviation > 3.0:
+                        ALPHA = min(0.6, BASE_ALPHA + (deviation - 3.0) * 0.1)
+                    else:
+                        ALPHA = BASE_ALPHA
                 else:
                     ALPHA = BASE_ALPHA
                 t_ema = (
@@ -133,19 +137,22 @@ class Trader:
                 skew = norm * 2.0 + (norm ** 3) * 3.0
                 fair = t_ema - skew
 
+                # Hard position clamp — stop adding to position past ±50
+                POS_CLAMP = 50
+
                 # ── 5. Sniping ────────────────────────────────────────
                 # FIX 3: threshold dropped from 0.5 → 0.
                 # With integer prices, 0.5 meant we needed a 1-tick edge
                 # before sniping. With a lagging EMA that often undershot,
                 # this almost never fired. Snipe at or below fair now.
                 for ask, vol in sorted(asks.items()):
-                    if ask <= fair and buy_budget > 0:
+                    if ask <= fair and buy_budget > 0 and pos < POS_CLAMP:
                         qty = min(buy_budget, -vol)
                         orders.append(Order(product, ask, qty))
                         buy_budget -= qty
 
                 for bid, vol in sorted(bids.items(), reverse=True):
-                    if bid >= fair and sell_budget > 0:
+                    if bid >= fair and sell_budget > 0 and pos > -POS_CLAMP:
                         qty = min(sell_budget, vol)
                         orders.append(Order(product, bid, -qty))
                         sell_budget -= qty
@@ -163,28 +170,35 @@ class Trader:
                         orders.append(Order(product, fair_int, qty))
                         buy_budget -= qty
 
-                # ── 7. Passive maker — adaptive spread ────────────────
-                # FIX 4: Spread widened from ±1 → ±2 for volatile assets.
-                # ±1 caused adverse selection: we got filled whenever the
-                # market moved against us and held inventory at a loss.
-                # ±2 filters out noise fills while keeping us competitive.
-                #
-                # FIX 5: ideal_sell corrected.
-                # Old: int(fair + 1.0 + 0.99) = int(fair + 1.99) = fair+1
-                # New: math.ceil(fair + 2.0) = fair+2 as intended
-                ideal_buy  = math.floor(fair - 2.0)
-                ideal_sell = math.ceil(fair + 2.0)
+                # ── 7. Passive maker — dynamic spread ─────────────────
+                base_spread = 2.0
+                price_vs_pos = 0
+                if prev_ema is not None:
+                    price_vs_pos = blended_mid - prev_ema
+                stressed = (
+                    (norm > 0.4 and price_vs_pos < -1.0) or
+                    (norm < -0.4 and price_vs_pos > 1.0)
+                )
+                spread = base_spread + (1.0 if stressed else 0.0)
+
+                ideal_buy  = math.floor(fair - spread)
+                ideal_sell = math.ceil(fair + spread)
 
                 my_bid = min(best_bid + 1, ideal_buy)
                 my_ask = max(best_ask - 1, ideal_sell)
 
-                # Hard guard: never let passive quotes cross
                 if my_bid >= my_ask:
                     my_bid = my_ask - 1
 
-                if buy_budget > 0:
+                # ── Position clamp ────────────────────────────────────
+                # When |pos| > 50, STOP quoting the side that digs
+                # deeper. Prevents the -60/-70 trap.
+                post_bid = buy_budget > 0 and pos < POS_CLAMP
+                post_ask = sell_budget > 0 and pos > -POS_CLAMP
+
+                if post_bid:
                     orders.append(Order(product, my_bid, buy_budget))
-                if sell_budget > 0:
+                if post_ask:
                     orders.append(Order(product, my_ask, -sell_budget))
 
             result[product] = orders

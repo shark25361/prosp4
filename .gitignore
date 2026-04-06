@@ -1,7 +1,7 @@
 /logs
 __pycache__
-prosp4/__pycache__
+scripts/__pycache__/
 *.egg-info/
 scripts/grid_runs/
-backtests/
-venv/*
+/backtests/*
+/venv/
