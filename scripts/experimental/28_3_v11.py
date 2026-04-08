@@ -1,7 +1,7 @@
 import math
 from typing import List, Optional
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     """
     v11 — Avellaneda-Stoikov Optimal Market Making

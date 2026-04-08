@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 # ══════════════════════════════════════════════════════════════════════════════
 #  WHAT THIS STRATEGY DOES — READ BEFORE TOUCHING ANYTHING
 #

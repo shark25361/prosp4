@@ -1,7 +1,7 @@
 import math
 from typing import List, Optional
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     """
     v9 — v6 with ONE fix: correct the wall-ask bug.

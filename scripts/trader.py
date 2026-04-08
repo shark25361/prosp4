@@ -120,7 +120,7 @@ class Trader:
                 prev_ema = ema_map.get(product)
                 if prev_ema is not None:
                     deviation = abs(blended_mid - prev_ema)
-                    if deviation > 3.0:
+                    if deviation > 4.0:
                         ALPHA = min(0.6, BASE_ALPHA + (deviation - 3.0) * 0.1)
                     else:
                         ALPHA = BASE_ALPHA

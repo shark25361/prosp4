@@ -1,6 +1,6 @@
 from typing import List, Dict, Any
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     def run(self, state):
         result = {}

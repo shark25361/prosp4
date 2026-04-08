@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict, Any
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     # ── Tunable parameters ────────────────────────────────────────────
     # All knobs in one place. Tweak from backtest results.

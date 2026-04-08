@@ -1,6 +1,6 @@
 import math
 
-from prosperity4bt.datamodel import TradingState, Order
+from .datamodel import TradingState, Order
 class Trader:
     """
     Round 0 strategy — EMERALDS + TOMATOES

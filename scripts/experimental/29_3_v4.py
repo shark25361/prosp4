@@ -2,7 +2,7 @@ import math
 import json
 from typing import List, Optional, Dict, Tuple
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     # ══════════════════════════════════════════════════════════════════════
     # TUNABLE PARAMETERS

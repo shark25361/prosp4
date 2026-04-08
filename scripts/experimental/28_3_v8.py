@@ -1,7 +1,7 @@
 import math
 from typing import List, Optional, Dict
 
-from prosperity4bt.datamodel import OrderDepth, TradingState, Order
+from .datamodel import OrderDepth, TradingState, Order
 class Trader:
     """
     v8 — Structural improvements over v6 (2720 official).

@@ -8,10 +8,10 @@ import math
 import itertools
 import time
 
-from prosperity4bt.datamodel import TradingState, Order
-from prosperity4bt.file_reader import PackageResourcesReader
-from prosperity4bt.runner import run_backtest
-from prosperity4bt.models import TradeMatchingMode
+from .datamodel import TradingState, Order
+from .file_reader import PackageResourcesReader
+from .runner import run_backtest
+from .models import TradeMatchingMode
 
 
 def make_trader(skew_linear, skew_cubic, flatten_thresh, quote_offset):

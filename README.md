@@ -181,7 +181,7 @@ tools\compare.bat
 ### Trader class structure (IMC required format)
 
 ```python
-from prosperity4bt.datamodel import OrderDepth, UserId, TradingState, Order
+from .datamodel import OrderDepth, UserId, TradingState, Order
 from typing import List
 import jsonpickle
 
@@ -435,7 +435,7 @@ for m in smile.mispricings():
   the limit, ALL orders for that product are cancelled.
 - **Iterations:** 1,000 during testing, 10,000 for final scoring.
 - **Currency:** XIRECs (not SeaShells — that was P3).
-- **Datamodel** is provided by the `prosperity4bt` package (`prosperity4bt.datamodel`).
+- **Datamodel** is provided by the `` package (`.datamodel`).
 
 ---
 
