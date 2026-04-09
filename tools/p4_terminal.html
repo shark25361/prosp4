@@ -1,384 +1,1620 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>P4 Terminal</title>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
-<style>
-:root{--bg:#06080c;--s1:#0c1018;--s2:#121a28;--s3:#1a2538;--border:#1e2d42;--t1:#e8edf5;--t2:#8a9bb8;--t3:#556b8a;--green:#00e676;--red:#ff5252;--blue:#448aff;--cyan:#18ffff;--amber:#ffd740}
-*{margin:0;padding:0;box-sizing:border-box;scrollbar-width:none}*::-webkit-scrollbar{display:none}
-body{background:var(--bg);color:var(--t1);font-family:'DM Sans',sans-serif;font-size:13px;overflow:hidden}
-.mono{font-family:'JetBrains Mono',monospace}
-.header{padding:10px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);background:var(--s1);position:sticky;top:0;z-index:100}
-.header h1{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:600;color:var(--cyan);letter-spacing:1px}
-.page-tabs{display:flex;gap:2px;margin-left:16px}
-.page-tabs button{background:var(--s2);color:var(--t3);border:1px solid var(--border);padding:4px 14px;border-radius:4px;font-size:11px;cursor:pointer;font-family:'JetBrains Mono',monospace}
-.page-tabs button:hover{color:var(--t1)}.page-tabs button.on{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
-.main{display:flex;height:calc(100vh - 42px)}
-.sidebar{width:260px;min-width:260px;border-right:1px solid var(--border);background:var(--s1);display:flex;flex-direction:column;overflow:hidden}
-.sidebar.hidden{width:0;min-width:0;overflow:hidden;border-right:none;padding:0}
-.sidebar h2{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;padding:12px 14px 6px;font-family:'JetBrains Mono',monospace}
-.content{flex:1;overflow-y:scroll;padding:16px 20px}
-.upload-area{padding:10px 14px;border-bottom:1px solid var(--border)}
-.upload-area input[type=text]{width:100%;background:var(--s2);color:var(--t1);border:1px solid var(--border);padding:6px 10px;border-radius:4px;font-size:12px;font-family:'JetBrains Mono',monospace;margin-bottom:6px}
-.upload-area input[type=text]::placeholder{color:var(--t3)}
-.upload-btn{display:flex;align-items:center;justify-content:center;width:100%;background:var(--s2);color:var(--cyan);border:1px dashed var(--border);padding:10px;border-radius:6px;cursor:pointer;font-size:11px;font-family:'JetBrains Mono',monospace}
-.upload-btn:hover{border-color:var(--cyan)}.upload-btn input{display:none}
-.strat-list{flex:1;overflow-y:auto;padding:4px 0}
-.strat-item{padding:8px 14px;cursor:pointer;display:flex;align-items:center;gap:8px;border-left:3px solid transparent;font-size:12px}
-.strat-item:hover{background:var(--s2)}.strat-item.active{border-left-color:var(--cyan);background:var(--s2)}
-.strat-item .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
-.strat-item .name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace}
-.strat-item .pnl{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500}
-.strat-item .del{opacity:0;color:var(--t3);cursor:pointer;font-size:14px;padding:0 4px}.strat-item:hover .del{opacity:1}.strat-item .del:hover{color:var(--red)}
-.panel{background:var(--s1);border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:12px}
-.panel.min .panel-body{display:none}
-.panel.max{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;border-radius:0;display:flex;flex-direction:column;border:2px solid var(--cyan)}
-.panel.max .panel-header{flex-shrink:0;background:var(--s1);border-bottom:1px solid var(--cyan)}
-.panel.max .panel-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
-.panel.max .panel-body .cw,.panel.max .panel-body .cw.tall{width:90%;height:85%;margin:auto}
-.panel.max .panel-body .tw{width:90%;max-height:85vh;margin:auto}
-.viz-nav{display:none;gap:3px;padding:6px 12px;background:var(--s2);border-bottom:1px solid var(--border);overflow-x:scroll;flex-shrink:0}
-.panel.max .viz-nav{display:flex}
-.viz-nav button{background:var(--s3);color:var(--t3);border:1px solid var(--border);padding:3px 10px;border-radius:3px;font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;white-space:nowrap}
-.viz-nav button.on{background:var(--cyan);color:var(--bg);border-color:var(--cyan)}
-.panel-header{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;user-select:none}
-.panel-header h3{font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:1px;font-family:'JetBrains Mono',monospace;flex:1}
-.panel-header .btn{color:var(--t3);cursor:pointer;padding:2px 6px;font-size:11px;border-radius:3px;font-family:'JetBrains Mono',monospace}.panel-header .btn:hover{color:var(--t1);background:var(--s3)}
-.panel .back-btn{display:none}.panel.max .back-btn{display:inline;font-size:14px;margin-right:4px}
-.panel-body{padding:12px}.cw{position:relative;height:280px}.cw.tall{height:340px}
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}
-.m-card{background:var(--s2);border-radius:6px;padding:10px 12px}
-.m-card .label{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.8px;font-family:'JetBrains Mono',monospace}
-.m-card .val{font-size:18px;font-weight:600;margin-top:2px;font-family:'JetBrains Mono',monospace}.m-card .sub{font-size:10px;color:var(--t3)}
-.pos{color:var(--green)}.neg{color:var(--red)}
-.tw{max-height:340px;overflow:auto}table{width:100%;border-collapse:collapse}
-th{text-align:left;font-size:9px;color:var(--t3);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;position:sticky;top:0;background:var(--s1);text-transform:uppercase}
-td{padding:5px 8px;border-bottom:1px solid rgba(30,45,66,.3);font-family:'JetBrains Mono',monospace;font-size:11px}tr:hover td{background:var(--s2)}
-select{background:var(--s2);color:var(--t2);border:1px solid var(--border);padding:3px 8px;border-radius:3px;font-size:10px;font-family:'JetBrains Mono',monospace}
-.zh{font-size:9px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-align:right;padding-top:2px}
-.empty{text-align:center;padding:80px 20px;color:var(--t3)}.empty h2{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--t2);margin-bottom:8px}
-.hb{background:none;border:none;color:var(--t2);font-size:20px;cursor:pointer;padding:2px 8px;border-radius:4px;line-height:1}.hb:hover{color:var(--cyan);background:var(--s2)}
-/* Compare page */
-.cmp-tbl{width:100%;border-collapse:collapse;margin-top:12px}
-.cmp-tbl th{text-align:right;font-size:10px;padding:8px 10px;border-bottom:1px solid var(--border);color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase}
-.cmp-tbl th:first-child{text-align:left}
-.cmp-tbl td{text-align:right;padding:8px 10px;border-bottom:1px solid rgba(30,45,66,.3);font-family:'JetBrains Mono',monospace;font-size:12px}
-.cmp-tbl td:first-child{text-align:left;color:var(--t1);font-weight:500}
-.cmp-tbl tr:hover td{background:var(--s2)}
-.cmp-tbl .best{color:var(--cyan);font-weight:600}
-.rank-badge{display:inline-block;width:20px;height:20px;border-radius:50%;text-align:center;line-height:20px;font-size:10px;font-weight:600;margin-right:6px}
-</style>
-</head>
-<body>
-<div class="header">
-<button class="hb" onclick="tgSb()">&#9776;</button>
-<h1>P4 TERMINAL</h1>
-<div class="page-tabs"><button id="tabCmp" class="on" onclick="showPage('cmp')">Compare</button><button id="tabDet" onclick="showPage('det')">Detail</button><button id="tabMkt" onclick="showPage('mkt')">Market data</button></div>
-<span style="flex:1"></span>
-<span style="font-size:11px;color:var(--t3)">Prosperity 4</span>
-</div>
-<div class="main">
-<div class="sidebar">
-<h2>Upload strategy</h2>
-<div class="upload-area"><input type="text" id="sn" placeholder="Strategy name...">
-<label class="upload-btn" id="ub">+ Drop .json or .log<input type="file" id="fi" accept=".json,.csv,.log" multiple></label></div>
-<h2>Strategies</h2><div class="strat-list" id="sl"></div>
-</div>
-<div class="content" id="ct">
-<div id="pageCmp"></div>
-<div id="pageDet" style="display:none"><div class="empty" id="es"><h2>Select a strategy</h2><p>Click a strategy in the sidebar to view details</p></div><div id="db" style="display:none"></div></div>
-<div id="pageMkt" style="display:none"></div>
-</div>
-</div>
-<script>
-const K="p4s";let S=JSON.parse(localStorage.getItem(K)||"[]"),ai=-1,CH={},PS={},curPage="cmp";
-const clrs=["#00e676","#ff5252","#448aff","#ffd740","#7c4dff","#18ffff","#ff4081","#e040fb","#69f0ae","#ff6e40"];
-function sv(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){if(S.length>15){S.splice(0,S.length-15);sv()}}}
-function tgSb(){document.querySelector('.sidebar').classList.toggle('hidden');requestAnimationFrame(()=>Object.values(CH).forEach(c=>c&&c.resize&&c.resize()))}
-function showPage(p){curPage=p;document.getElementById('pageCmp').style.display=p==='cmp'?'':'none';
-document.getElementById('pageDet').style.display=p==='det'?'':'none';
-document.getElementById('pageMkt').style.display=p==='mkt'?'':'none';
-document.getElementById('tabCmp').className=p==='cmp'?'on':'';document.getElementById('tabDet').className=p==='det'?'on':'';
-document.getElementById('tabMkt').className=p==='mkt'?'on':'';
-if(p==='cmp')renderCompare();else if(p==='det'&&ai>=0)rD();else if(p==='mkt')renderMktPage()}
-// File
-const fi=document.getElementById("fi"),ub=document.getElementById("ub");
-ub.addEventListener("dragover",e=>{e.preventDefault();ub.style.borderColor="var(--cyan)"});
-ub.addEventListener("dragleave",()=>{ub.style.borderColor=""});
-ub.addEventListener("drop",e=>{e.preventDefault();ub.style.borderColor="";[...e.dataTransfer.files].forEach(pf)});
-fi.addEventListener("change",e=>{[...e.target.files].forEach(pf);e.target.value=""});
-function pf(f){const r=new FileReader();r.onload=e=>{const t=e.target.result,d=t.trim().startsWith("{")?pJ(t):pC(t);if(!d)return;
-const n=document.getElementById("sn").value.trim()||f.name.replace(/\.(json|log|csv)$/i,"");document.getElementById("sn").value="";
-const x=S.findIndex(s=>s.name===n);const en={name:n,data:d,ts:Date.now()};
-if(x>=0){S[x]=en;ai=x}else{S.push(en);ai=S.length-1}sv();rS();if(curPage==='cmp')renderCompare();else rD()};r.readAsText(f)}
-// Parse
-function si(v){return v&&v.trim()?parseInt(v):null}function sf(v){return v&&v.trim()?parseFloat(v):0}
-function pJ(t){const j=JSON.parse(t),d={sid:j.submissionId||"",rnd:j.round||"0",st:j.status||"",pft:j.profit||0,pos:j.positions||[],R:[],T:[],G:[]};
-if(j.activitiesLog)for(const l of j.activitiesLog.split("\n").slice(1)){const c=l.split(";");if(c.length<16)continue;
-d.R.push({d:+c[0],ts:+c[1],p:c[2].trim(),b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),b3:si(c[7]),bv3:si(c[8]),a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),a3:si(c[13]),av3:si(c[14]),mid:sf(c[15]),pnl:c.length>16?sf(c[16]):0})}
-if(j.graphLog)for(const l of j.graphLog.split("\n").slice(1)){const c=l.split(";");if(c.length>=2)d.G.push({ts:+c[0],v:+c[1]})}
-if(j.tradeHistory)for(const t of j.tradeHistory)d.T.push({ts:+t.timestamp,b:t.buyer||"",s:t.seller||"",sym:t.symbol||"",px:+t.price,q:+t.quantity});
-if(!d.pft&&d.R.length){const lt=Math.max(...d.R.map(r=>r.ts));d.pft=d.R.filter(r=>r.ts===lt).reduce((a,r)=>a+r.pnl,0)}return d}
-function pC(t){const dl=t.split("\n")[0].includes(";")?";":",",d={sid:"",rnd:"0",st:"",pft:0,pos:[],R:[],T:[],G:[]};
-for(const l of t.trim().split("\n").slice(1)){const c=l.split(dl);if(c.length<16)continue;
-d.R.push({d:+c[0],ts:+c[1],p:c[2].trim(),b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),b3:si(c[7]),bv3:si(c[8]),a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),a3:si(c[13]),av3:si(c[14]),mid:sf(c[15]),pnl:c.length>16?sf(c[16]):0})}
-if(d.R.length){const lt=Math.max(...d.R.map(r=>r.ts));d.pft=d.R.filter(r=>r.ts===lt).reduce((a,r)=>a+r.pnl,0)}return d}
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>P4 Terminal</title>
+        <link
+            href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=DM+Sans:wght@400;500;600&display=swap"
+            rel="stylesheet"
+        />
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+        <style>
+            :root {
+                --bg: #06080c;
+                --s1: #0c1018;
+                --s2: #121a28;
+                --s3: #1a2538;
+                --border: #1e2d42;
+                --t1: #e8edf5;
+                --t2: #8a9bb8;
+                --t3: #556b8a;
+                --green: #00e676;
+                --red: #ff5252;
+                --blue: #448aff;
+                --cyan: #18ffff;
+                --amber: #ffd740;
+            }
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+                scrollbar-width: none;
+            }
+            *::-webkit-scrollbar {
+                display: none;
+            }
+            body {
+                background: var(--bg);
+                color: var(--t1);
+                font-family: "DM Sans", sans-serif;
+                font-size: 13px;
+                overflow: hidden;
+            }
+            .mono {
+                font-family: "JetBrains Mono", monospace;
+            }
+            .header {
+                padding: 10px 20px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                border-bottom: 1px solid var(--border);
+                background: var(--s1);
+                position: sticky;
+                top: 0;
+                z-index: 100;
+            }
+            .header h1 {
+                font-family: "JetBrains Mono", monospace;
+                font-size: 14px;
+                font-weight: 600;
+                color: var(--cyan);
+                letter-spacing: 1px;
+            }
+            .page-tabs {
+                display: flex;
+                gap: 2px;
+                margin-left: 16px;
+            }
+            .page-tabs button {
+                background: var(--s2);
+                color: var(--t3);
+                border: 1px solid var(--border);
+                padding: 4px 14px;
+                border-radius: 4px;
+                font-size: 11px;
+                cursor: pointer;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .page-tabs button:hover {
+                color: var(--t1);
+            }
+            .page-tabs button.on {
+                background: var(--cyan);
+                color: var(--bg);
+                border-color: var(--cyan);
+            }
+            .main {
+                display: flex;
+                height: calc(100vh - 42px);
+            }
+            .sidebar {
+                width: 260px;
+                min-width: 260px;
+                border-right: 1px solid var(--border);
+                background: var(--s1);
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            }
+            .sidebar.hidden {
+                width: 0;
+                min-width: 0;
+                overflow: hidden;
+                border-right: none;
+                padding: 0;
+            }
+            .sidebar h2 {
+                font-size: 10px;
+                color: var(--t3);
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                padding: 12px 14px 6px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .content {
+                flex: 1;
+                overflow-y: scroll;
+                padding: 16px 20px;
+            }
+            .upload-area {
+                padding: 10px 14px;
+                border-bottom: 1px solid var(--border);
+            }
+            .upload-area input[type="text"] {
+                width: 100%;
+                background: var(--s2);
+                color: var(--t1);
+                border: 1px solid var(--border);
+                padding: 6px 10px;
+                border-radius: 4px;
+                font-size: 12px;
+                font-family: "JetBrains Mono", monospace;
+                margin-bottom: 6px;
+            }
+            .upload-area input[type="text"]::placeholder {
+                color: var(--t3);
+            }
+            .upload-btn {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                background: var(--s2);
+                color: var(--cyan);
+                border: 1px dashed var(--border);
+                padding: 10px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-size: 11px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .upload-btn:hover {
+                border-color: var(--cyan);
+            }
+            .upload-btn input {
+                display: none;
+            }
+            .strat-list {
+                flex: 1;
+                overflow-y: auto;
+                padding: 4px 0;
+            }
+            .strat-item {
+                padding: 8px 14px;
+                cursor: pointer;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                border-left: 3px solid transparent;
+                font-size: 12px;
+            }
+            .strat-item:hover {
+                background: var(--s2);
+            }
+            .strat-item.active {
+                border-left-color: var(--cyan);
+                background: var(--s2);
+            }
+            .strat-item .dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                flex-shrink: 0;
+            }
+            .strat-item .name {
+                flex: 1;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .strat-item .pnl {
+                font-family: "JetBrains Mono", monospace;
+                font-size: 11px;
+                font-weight: 500;
+            }
+            .strat-item .del {
+                opacity: 0;
+                color: var(--t3);
+                cursor: pointer;
+                font-size: 14px;
+                padding: 0 4px;
+            }
+            .strat-item:hover .del {
+                opacity: 1;
+            }
+            .strat-item .del:hover {
+                color: var(--red);
+            }
+            .panel {
+                background: var(--s1);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                overflow: hidden;
+                margin-bottom: 12px;
+            }
+            .panel.min .panel-body {
+                display: none;
+            }
+            .panel.max {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 50;
+                border-radius: 0;
+                display: flex;
+                flex-direction: column;
+                border: 2px solid var(--cyan);
+            }
+            .panel.max .panel-header {
+                flex-shrink: 0;
+                background: var(--s1);
+                border-bottom: 1px solid var(--cyan);
+            }
+            .panel.max .panel-body {
+                flex: 1;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 0;
+            }
+            .panel.max .panel-body .cw,
+            .panel.max .panel-body .cw.tall {
+                width: 90%;
+                height: 85%;
+                margin: auto;
+            }
+            .panel.max .panel-body .tw {
+                width: 90%;
+                max-height: 85vh;
+                margin: auto;
+            }
+            .viz-nav {
+                display: none;
+                gap: 3px;
+                padding: 6px 12px;
+                background: var(--s2);
+                border-bottom: 1px solid var(--border);
+                overflow-x: scroll;
+                flex-shrink: 0;
+            }
+            .panel.max .viz-nav {
+                display: flex;
+            }
+            .viz-nav button {
+                background: var(--s3);
+                color: var(--t3);
+                border: 1px solid var(--border);
+                padding: 3px 10px;
+                border-radius: 3px;
+                font-size: 10px;
+                cursor: pointer;
+                font-family: "JetBrains Mono", monospace;
+                white-space: nowrap;
+            }
+            .viz-nav button.on {
+                background: var(--cyan);
+                color: var(--bg);
+                border-color: var(--cyan);
+            }
+            .panel-header {
+                display: flex;
+                align-items: center;
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--border);
+                cursor: pointer;
+                user-select: none;
+            }
+            .panel-header h3 {
+                font-size: 10px;
+                color: var(--t3);
+                text-transform: uppercase;
+                letter-spacing: 1px;
+                font-family: "JetBrains Mono", monospace;
+                flex: 1;
+            }
+            .panel-header .btn {
+                color: var(--t3);
+                cursor: pointer;
+                padding: 2px 6px;
+                font-size: 11px;
+                border-radius: 3px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .panel-header .btn:hover {
+                color: var(--t1);
+                background: var(--s3);
+            }
+            .panel .back-btn {
+                display: none;
+            }
+            .panel.max .back-btn {
+                display: inline;
+                font-size: 14px;
+                margin-right: 4px;
+            }
+            .panel-body {
+                padding: 12px;
+            }
+            .cw {
+                position: relative;
+                height: 280px;
+            }
+            .cw.tall {
+                height: 340px;
+            }
+            .metrics {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            .m-card {
+                background: var(--s2);
+                border-radius: 6px;
+                padding: 10px 12px;
+            }
+            .m-card .label {
+                font-size: 9px;
+                color: var(--t3);
+                text-transform: uppercase;
+                letter-spacing: 0.8px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .m-card .val {
+                font-size: 18px;
+                font-weight: 600;
+                margin-top: 2px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .m-card .sub {
+                font-size: 10px;
+                color: var(--t3);
+            }
+            .pos {
+                color: var(--green);
+            }
+            .neg {
+                color: var(--red);
+            }
+            .tw {
+                max-height: 340px;
+                overflow: auto;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+            th {
+                text-align: left;
+                font-size: 9px;
+                color: var(--t3);
+                font-weight: 500;
+                padding: 6px 8px;
+                border-bottom: 1px solid var(--border);
+                font-family: "JetBrains Mono", monospace;
+                position: sticky;
+                top: 0;
+                background: var(--s1);
+                text-transform: uppercase;
+            }
+            td {
+                padding: 5px 8px;
+                border-bottom: 1px solid rgba(30, 45, 66, 0.3);
+                font-family: "JetBrains Mono", monospace;
+                font-size: 11px;
+            }
+            tr:hover td {
+                background: var(--s2);
+            }
+            select {
+                background: var(--s2);
+                color: var(--t2);
+                border: 1px solid var(--border);
+                padding: 3px 8px;
+                border-radius: 3px;
+                font-size: 10px;
+                font-family: "JetBrains Mono", monospace;
+            }
+            .zh {
+                font-size: 9px;
+                color: var(--t3);
+                font-family: "JetBrains Mono", monospace;
+                text-align: right;
+                padding-top: 2px;
+            }
+            .empty {
+                text-align: center;
+                padding: 80px 20px;
+                color: var(--t3);
+            }
+            .empty h2 {
+                font-family: "JetBrains Mono", monospace;
+                font-size: 14px;
+                color: var(--t2);
+                margin-bottom: 8px;
+            }
+            .hb {
+                background: none;
+                border: none;
+                color: var(--t2);
+                font-size: 20px;
+                cursor: pointer;
+                padding: 2px 8px;
+                border-radius: 4px;
+                line-height: 1;
+            }
+            .hb:hover {
+                color: var(--cyan);
+                background: var(--s2);
+            }
+            /* Compare page */
+            .cmp-tbl {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 12px;
+            }
+            .cmp-tbl th {
+                text-align: right;
+                font-size: 10px;
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--border);
+                color: var(--t3);
+                font-family: "JetBrains Mono", monospace;
+                text-transform: uppercase;
+            }
+            .cmp-tbl th:first-child {
+                text-align: left;
+            }
+            .cmp-tbl td {
+                text-align: right;
+                padding: 8px 10px;
+                border-bottom: 1px solid rgba(30, 45, 66, 0.3);
+                font-family: "JetBrains Mono", monospace;
+                font-size: 12px;
+            }
+            .cmp-tbl td:first-child {
+                text-align: left;
+                color: var(--t1);
+                font-weight: 500;
+            }
+            .cmp-tbl tr:hover td {
+                background: var(--s2);
+            }
+            .cmp-tbl .best {
+                color: var(--cyan);
+                font-weight: 600;
+            }
+            .rank-badge {
+                display: inline-block;
+                width: 20px;
+                height: 20px;
+                border-radius: 50%;
+                text-align: center;
+                line-height: 20px;
+                font-size: 10px;
+                font-weight: 600;
+                margin-right: 6px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <button class="hb" onclick="tgSb()">&#9776;</button>
+            <h1>P4 TERMINAL</h1>
+            <div class="page-tabs">
+                <button id="tabCmp" class="on" onclick="showPage('cmp')">Compare</button
+                ><button id="tabDet" onclick="showPage('det')">Detail</button
+                ><button id="tabMkt" onclick="showPage('mkt')">Market data</button
+                ><button id="tabAna" onclick="showPage('ana')">Analyze</button>
+            </div>
+            <span style="flex: 1"></span>
+            <span style="font-size: 11px; color: var(--t3)">Prosperity 4</span>
+        </div>
+        <div class="main">
+            <div class="sidebar">
+                <h2>Upload strategy</h2>
+                <div class="upload-area">
+                    <input type="text" id="sn" placeholder="Strategy name..." />
+                    <label class="upload-btn" id="ub"
+                        >+ Drop .json or .log<input type="file" id="fi" accept=".json,.csv,.log" multiple
+                    /></label>
+                </div>
+                <h2>Strategies</h2>
+                <div class="strat-list" id="sl"></div>
+            </div>
+            <div class="content" id="ct">
+                <div id="pageCmp"></div>
+                <div id="pageDet" style="display: none">
+                    <div class="empty" id="es">
+                        <h2>Select a strategy</h2>
+                        <p>Click a strategy in the sidebar to view details</p>
+                    </div>
+                    <div id="db" style="display: none"></div>
+                </div>
+                <div id="pageMkt" style="display: none"></div>
+                <div id="pageAna" style="display: none"></div>
+            </div>
+        </div>
+        <script>
+            const K = "p4s";
+            let S = JSON.parse(localStorage.getItem(K) || "[]"),
+                ai = -1,
+                CH = {},
+                PS = {},
+                curPage = "cmp";
+            const clrs = [
+                "#00e676",
+                "#ff5252",
+                "#448aff",
+                "#ffd740",
+                "#7c4dff",
+                "#18ffff",
+                "#ff4081",
+                "#e040fb",
+                "#69f0ae",
+                "#ff6e40",
+            ];
+            function sv() {
+                try {
+                    localStorage.setItem(K, JSON.stringify(S));
+                } catch (e) {
+                    if (S.length > 15) {
+                        S.splice(0, S.length - 15);
+                        sv();
+                    }
+                }
+            }
+            function tgSb() {
+                document.querySelector(".sidebar").classList.toggle("hidden");
+                requestAnimationFrame(() => Object.values(CH).forEach(c => c && c.resize && c.resize()));
+            }
+            function showPage(p) {
+                curPage = p;
+                document.getElementById("pageCmp").style.display = p === "cmp" ? "" : "none";
+                document.getElementById("pageDet").style.display = p === "det" ? "" : "none";
+                document.getElementById("pageMkt").style.display = p === "mkt" ? "" : "none";
+                document.getElementById("pageAna").style.display = p === "ana" ? "" : "none";
+                document.getElementById("tabCmp").className = p === "cmp" ? "on" : "";
+                document.getElementById("tabDet").className = p === "det" ? "on" : "";
+                document.getElementById("tabMkt").className = p === "mkt" ? "on" : "";
+                document.getElementById("tabAna").className = p === "ana" ? "on" : "";
+                if (p === "cmp") renderCompare();
+                else if (p === "det" && ai >= 0) rD();
+                else if (p === "mkt") renderMktPage();
+                else if (p === "ana") renderAnaPage();
+            }
+            // File
+            const fi = document.getElementById("fi"),
+                ub = document.getElementById("ub");
+            ub.addEventListener("dragover", e => {
+                e.preventDefault();
+                ub.style.borderColor = "var(--cyan)";
+            });
+            ub.addEventListener("dragleave", () => {
+                ub.style.borderColor = "";
+            });
+            ub.addEventListener("drop", e => {
+                e.preventDefault();
+                ub.style.borderColor = "";
+                [...e.dataTransfer.files].forEach(pf);
+            });
+            fi.addEventListener("change", e => {
+                [...e.target.files].forEach(pf);
+                e.target.value = "";
+            });
+            function pf(f) {
+                const r = new FileReader();
+                r.onload = e => {
+                    const t = e.target.result,
+                        d = t.trim().startsWith("{") ? pJ(t) : pC(t);
+                    if (!d) return;
+                    const n = document.getElementById("sn").value.trim() || f.name.replace(/\.(json|log|csv)$/i, "");
+                    document.getElementById("sn").value = "";
+                    const x = S.findIndex(s => s.name === n);
+                    const en = { name: n, data: d, ts: Date.now() };
+                    if (x >= 0) {
+                        S[x] = en;
+                        ai = x;
+                    } else {
+                        S.push(en);
+                        ai = S.length - 1;
+                    }
+                    sv();
+                    rS();
+                    if (curPage === "cmp") renderCompare();
+                    else rD();
+                };
+                r.readAsText(f);
+            }
+            // Parse
+            function si(v) {
+                return v && v.trim() ? parseInt(v) : null;
+            }
+            function sf(v) {
+                return v && v.trim() ? parseFloat(v) : 0;
+            }
+            function pJ(t) {
+                const j = JSON.parse(t),
+                    d = {
+                        sid: j.submissionId || "",
+                        rnd: j.round || "0",
+                        st: j.status || "",
+                        pft: j.profit || 0,
+                        pos: j.positions || [],
+                        R: [],
+                        T: [],
+                        G: [],
+                    };
+                if (j.activitiesLog)
+                    for (const l of j.activitiesLog.split("\n").slice(1)) {
+                        const c = l.split(";");
+                        if (c.length < 16) continue;
+                        d.R.push({
+                            d: +c[0],
+                            ts: +c[1],
+                            p: c[2].trim(),
+                            b1: si(c[3]),
+                            bv1: si(c[4]),
+                            b2: si(c[5]),
+                            bv2: si(c[6]),
+                            b3: si(c[7]),
+                            bv3: si(c[8]),
+                            a1: si(c[9]),
+                            av1: si(c[10]),
+                            a2: si(c[11]),
+                            av2: si(c[12]),
+                            a3: si(c[13]),
+                            av3: si(c[14]),
+                            mid: sf(c[15]),
+                            pnl: c.length > 16 ? sf(c[16]) : 0,
+                        });
+                    }
+                if (j.graphLog)
+                    for (const l of j.graphLog.split("\n").slice(1)) {
+                        const c = l.split(";");
+                        if (c.length >= 2) d.G.push({ ts: +c[0], v: +c[1] });
+                    }
+                if (j.tradeHistory)
+                    for (const t of j.tradeHistory)
+                        d.T.push({
+                            ts: +t.timestamp,
+                            b: t.buyer || "",
+                            s: t.seller || "",
+                            sym: t.symbol || "",
+                            px: +t.price,
+                            q: +t.quantity,
+                        });
+                if (!d.pft && d.R.length) {
+                    const lt = Math.max(...d.R.map(r => r.ts));
+                    d.pft = d.R.filter(r => r.ts === lt).reduce((a, r) => a + r.pnl, 0);
+                }
+                return d;
+            }
+            function pC(t) {
+                const dl = t.split("\n")[0].includes(";") ? ";" : ",",
+                    d = { sid: "", rnd: "0", st: "", pft: 0, pos: [], R: [], T: [], G: [] };
+                for (const l of t.trim().split("\n").slice(1)) {
+                    const c = l.split(dl);
+                    if (c.length < 16) continue;
+                    d.R.push({
+                        d: +c[0],
+                        ts: +c[1],
+                        p: c[2].trim(),
+                        b1: si(c[3]),
+                        bv1: si(c[4]),
+                        b2: si(c[5]),
+                        bv2: si(c[6]),
+                        b3: si(c[7]),
+                        bv3: si(c[8]),
+                        a1: si(c[9]),
+                        av1: si(c[10]),
+                        a2: si(c[11]),
+                        av2: si(c[12]),
+                        a3: si(c[13]),
+                        av3: si(c[14]),
+                        mid: sf(c[15]),
+                        pnl: c.length > 16 ? sf(c[16]) : 0,
+                    });
+                }
+                if (d.R.length) {
+                    const lt = Math.max(...d.R.map(r => r.ts));
+                    d.pft = d.R.filter(r => r.ts === lt).reduce((a, r) => a + r.pnl, 0);
+                }
+                return d;
+            }
 
-// ═══════════════════════════════════════════════════════
-//  FINANCIAL METRICS ENGINE
-// ═══════════════════════════════════════════════════════
-function calcMetrics(d){
-const m={pnl:d.pft,trades:0,buys:0,sells:0,winTrades:0,lossTrades:0,totalWin:0,totalLoss:0,
-maxDD:0,maxStreak:0,maxLoseStreak:0,maxLoss:0,sharpe:0,sortino:0,profitFactor:0,avgWin:0,avgLoss:0,winRate:0,
-expectancy:0,maxPos:0,minPos:0,endPos:0,calmar:0};
-const ot=d.T.filter(t=>t.b==="SUBMISSION"||t.s==="SUBMISSION");
-m.trades=ot.length;m.buys=ot.filter(t=>t.b==="SUBMISSION").length;m.sells=ot.filter(t=>t.s==="SUBMISSION").length;
+            // ═══════════════════════════════════════════════════════
+            //  FINANCIAL METRICS ENGINE
+            // ═══════════════════════════════════════════════════════
+            function calcMetrics(d) {
+                const m = {
+                    pnl: d.pft,
+                    trades: 0,
+                    buys: 0,
+                    sells: 0,
+                    winTrades: 0,
+                    lossTrades: 0,
+                    totalWin: 0,
+                    totalLoss: 0,
+                    maxDD: 0,
+                    maxStreak: 0,
+                    maxLoseStreak: 0,
+                    maxLoss: 0,
+                    sharpe: 0,
+                    sortino: 0,
+                    profitFactor: 0,
+                    avgWin: 0,
+                    avgLoss: 0,
+                    winRate: 0,
+                    expectancy: 0,
+                    maxPos: 0,
+                    minPos: 0,
+                    endPos: 0,
+                    calmar: 0,
+                };
+                const ot = d.T.filter(t => t.b === "SUBMISSION" || t.s === "SUBMISSION");
+                m.trades = ot.length;
+                m.buys = ot.filter(t => t.b === "SUBMISSION").length;
+                m.sells = ot.filter(t => t.s === "SUBMISSION").length;
 
-// Build PnL curve from activities (sum across products per timestamp)
-const tsByTs={};d.R.forEach(r=>{if(!tsByTs[r.ts])tsByTs[r.ts]=0;tsByTs[r.ts]+=r.pnl});
-const curve=Object.entries(tsByTs).sort((a,b)=>+a[0]-+b[0]).map(e=>e[1]);
+                // Build PnL curve from activities (sum across products per timestamp)
+                const tsByTs = {};
+                d.R.forEach(r => {
+                    if (!tsByTs[r.ts]) tsByTs[r.ts] = 0;
+                    tsByTs[r.ts] += r.pnl;
+                });
+                const curve = Object.entries(tsByTs)
+                    .sort((a, b) => +a[0] - +b[0])
+                    .map(e => e[1]);
 
-if(curve.length<2) return m;
+                if (curve.length < 2) return m;
 
-// Returns between timestamps
-const returns=[];for(let i=1;i<curve.length;i++)returns.push(curve[i]-curve[i-1]);
+                // Returns between timestamps
+                const returns = [];
+                for (let i = 1; i < curve.length; i++) returns.push(curve[i] - curve[i - 1]);
 
-// Win/loss trade analysis
-let streak=0,loseStreak=0;
-returns.forEach(r=>{
-if(r>0){m.winTrades++;m.totalWin+=r;streak++;loseStreak=0;m.maxStreak=Math.max(m.maxStreak,streak)}
-else if(r<0){m.lossTrades++;m.totalLoss+=Math.abs(r);loseStreak++;streak=0;m.maxLoseStreak=Math.max(m.maxLoseStreak,loseStreak);m.maxLoss=Math.min(m.maxLoss,r)}
-else{streak=0;loseStreak=0}
-});
+                // Win/loss trade analysis
+                let streak = 0,
+                    loseStreak = 0;
+                returns.forEach(r => {
+                    if (r > 0) {
+                        m.winTrades++;
+                        m.totalWin += r;
+                        streak++;
+                        loseStreak = 0;
+                        m.maxStreak = Math.max(m.maxStreak, streak);
+                    } else if (r < 0) {
+                        m.lossTrades++;
+                        m.totalLoss += Math.abs(r);
+                        loseStreak++;
+                        streak = 0;
+                        m.maxLoseStreak = Math.max(m.maxLoseStreak, loseStreak);
+                        m.maxLoss = Math.min(m.maxLoss, r);
+                    } else {
+                        streak = 0;
+                        loseStreak = 0;
+                    }
+                });
 
-m.winRate=returns.length>0?(m.winTrades/returns.length*100):0;
-m.avgWin=m.winTrades>0?m.totalWin/m.winTrades:0;
-m.avgLoss=m.lossTrades>0?m.totalLoss/m.lossTrades:0;
-m.profitFactor=m.totalLoss>0?m.totalWin/m.totalLoss:m.totalWin>0?Infinity:0;
-m.expectancy=returns.length>0?returns.reduce((a,b)=>a+b,0)/returns.length:0;
+                m.winRate = returns.length > 0 ? (m.winTrades / returns.length) * 100 : 0;
+                m.avgWin = m.winTrades > 0 ? m.totalWin / m.winTrades : 0;
+                m.avgLoss = m.lossTrades > 0 ? m.totalLoss / m.lossTrades : 0;
+                m.profitFactor = m.totalLoss > 0 ? m.totalWin / m.totalLoss : m.totalWin > 0 ? Infinity : 0;
+                m.expectancy = returns.length > 0 ? returns.reduce((a, b) => a + b, 0) / returns.length : 0;
 
-// Max drawdown
-let peak=0;curve.forEach(v=>{if(v>peak)peak=v;const dd=peak-v;if(dd>m.maxDD)m.maxDD=dd});
+                // Max drawdown
+                let peak = 0;
+                curve.forEach(v => {
+                    if (v > peak) peak = v;
+                    const dd = peak - v;
+                    if (dd > m.maxDD) m.maxDD = dd;
+                });
 
-// Sharpe ratio (annualized approx: assume 2000 ticks/day)
-const mean=returns.reduce((a,b)=>a+b,0)/returns.length;
-const std=Math.sqrt(returns.reduce((a,b)=>a+(b-mean)**2,0)/returns.length);
-m.sharpe=std>0?(mean/std)*Math.sqrt(2000):0;
+                // Sharpe ratio (annualized approx: assume 2000 ticks/day)
+                const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
+                const std = Math.sqrt(returns.reduce((a, b) => a + (b - mean) ** 2, 0) / returns.length);
+                m.sharpe = std > 0 ? (mean / std) * Math.sqrt(2000) : 0;
 
-// Sortino (only downside deviation)
-const downReturns=returns.filter(r=>r<0);
-const downStd=downReturns.length>0?Math.sqrt(downReturns.reduce((a,b)=>a+b**2,0)/downReturns.length):0;
-m.sortino=downStd>0?(mean/downStd)*Math.sqrt(2000):0;
+                // Sortino (only downside deviation)
+                const downReturns = returns.filter(r => r < 0);
+                const downStd =
+                    downReturns.length > 0
+                        ? Math.sqrt(downReturns.reduce((a, b) => a + b ** 2, 0) / downReturns.length)
+                        : 0;
+                m.sortino = downStd > 0 ? (mean / downStd) * Math.sqrt(2000) : 0;
 
-// Calmar ratio
-m.calmar=m.maxDD>0?m.pnl/m.maxDD:0;
+                // Calmar ratio
+                m.calmar = m.maxDD > 0 ? m.pnl / m.maxDD : 0;
 
-// Position tracking
-if(ot.length>0){let pos=0;ot.forEach(t=>{pos+=t.b==="SUBMISSION"?t.q:-t.q;m.maxPos=Math.max(m.maxPos,pos);m.minPos=Math.min(m.minPos,pos)});m.endPos=pos}
+                // Position tracking
+                if (ot.length > 0) {
+                    let pos = 0;
+                    ot.forEach(t => {
+                        pos += t.b === "SUBMISSION" ? t.q : -t.q;
+                        m.maxPos = Math.max(m.maxPos, pos);
+                        m.minPos = Math.min(m.minPos, pos);
+                    });
+                    m.endPos = pos;
+                }
 
-return m}
+                return m;
+            }
 
-// ═══════════════════════════════════════════════════════
-//  PAGE 1: COMPARE ALL STRATEGIES
-// ═══════════════════════════════════════════════════════
-function renderCompare(){
-Object.values(CH).forEach(c=>c&&c.destroy&&c.destroy());CH={};
-const el=document.getElementById('pageCmp');
-if(!S.length){el.innerHTML='<div class="empty"><h2>No strategies yet</h2><p>Upload .json or .log files to compare</p></div>';return}
+            // ═══════════════════════════════════════════════════════
+            //  PAGE 1: COMPARE ALL STRATEGIES
+            // ═══════════════════════════════════════════════════════
+            function renderCompare() {
+                Object.values(CH).forEach(c => c && c.destroy && c.destroy());
+                CH = {};
+                const el = document.getElementById("pageCmp");
+                if (!S.length) {
+                    el.innerHTML =
+                        '<div class="empty"><h2>No strategies yet</h2><p>Upload .json or .log files to compare</p></div>';
+                    return;
+                }
 
-const all=S.map((s,i)=>({...calcMetrics(s.data),name:s.name,idx:i,color:clrs[i%clrs.length]}));
-all.sort((a,b)=>b.pnl-a.pnl);
+                const all = S.map((s, i) => ({
+                    ...calcMetrics(s.data),
+                    name: s.name,
+                    idx: i,
+                    color: clrs[i % clrs.length],
+                }));
+                all.sort((a, b) => b.pnl - a.pnl);
 
-// Find best values for highlighting
-const best={};
-['pnl','winRate','sharpe','sortino','profitFactor','calmar','expectancy','maxStreak'].forEach(k=>{best[k]=Math.max(...all.map(a=>a[k]))});
-['maxDD','maxLoseStreak','maxLoss'].forEach(k=>{best[k]=Math.min(...all.map(a=>Math.abs(a[k])))});
+                // Find best values for highlighting
+                const best = {};
+                ["pnl", "winRate", "sharpe", "sortino", "profitFactor", "calmar", "expectancy", "maxStreak"].forEach(
+                    k => {
+                        best[k] = Math.max(...all.map(a => a[k]));
+                    },
+                );
+                ["maxDD", "maxLoseStreak", "maxLoss"].forEach(k => {
+                    best[k] = Math.min(...all.map(a => Math.abs(a[k])));
+                });
 
-function isBest(v,k,abs){return all.length>1&&(abs?Math.abs(v)===best[k]:v===best[k])?'best':''}
-function n(v,d){return d===0?Math.round(v).toLocaleString():v.toFixed(d)}
+                function isBest(v, k, abs) {
+                    return all.length > 1 && (abs ? Math.abs(v) === best[k] : v === best[k]) ? "best" : "";
+                }
+                function n(v, d) {
+                    return d === 0 ? Math.round(v).toLocaleString() : v.toFixed(d);
+                }
 
-let h=`<div style="margin-bottom:16px"><div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Equity curves — all strategies</div>
+                let h = `<div style="margin-bottom:16px"><div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">Equity curves — all strategies</div>
 <div class="cw tall"><canvas id="cmpChart"></canvas></div></div>`;
 
-h+=`<table class="cmp-tbl"><thead><tr>
+                h += `<table class="cmp-tbl"><thead><tr>
 <th style="text-align:left">Strategy</th><th>PnL</th><th>Trades</th><th>Win rate</th>
 <th>Sharpe</th><th>Sortino</th><th>Profit factor</th><th>Calmar</th>
 <th>Max DD</th><th>Max loss</th><th>Win streak</th><th>Lose streak</th>
 <th>Avg win</th><th>Avg loss</th><th>Expectancy</th><th>End pos</th>
 </tr></thead><tbody>`;
 
-all.forEach((m,rank)=>{
-h+=`<tr onclick="ai=${m.idx};rS();showPage('det')" style="cursor:pointer">
-<td><span class="rank-badge" style="background:${m.color}">${rank+1}</span>${m.name}</td>
-<td class="${isBest(m.pnl,'pnl')} ${m.pnl>=0?'pos':'neg'}">${n(m.pnl,1)}</td>
+                all.forEach((m, rank) => {
+                    h += `<tr onclick="ai=${m.idx};rS();showPage('det')" style="cursor:pointer">
+<td><span class="rank-badge" style="background:${m.color}">${rank + 1}</span>${m.name}</td>
+<td class="${isBest(m.pnl, "pnl")} ${m.pnl >= 0 ? "pos" : "neg"}">${n(m.pnl, 1)}</td>
 <td>${m.trades}</td>
-<td class="${isBest(m.winRate,'winRate')}">${n(m.winRate,1)}%</td>
-<td class="${isBest(m.sharpe,'sharpe')}">${n(m.sharpe,2)}</td>
-<td class="${isBest(m.sortino,'sortino')}">${n(m.sortino,2)}</td>
-<td class="${isBest(m.profitFactor,'profitFactor')}">${m.profitFactor===Infinity?'∞':n(m.profitFactor,2)}</td>
-<td class="${isBest(m.calmar,'calmar')}">${n(m.calmar,2)}</td>
-<td class="${isBest(m.maxDD,'maxDD',1)} neg">-${n(m.maxDD,1)}</td>
-<td class="${isBest(m.maxLoss,'maxLoss',1)} neg">${n(m.maxLoss,1)}</td>
-<td class="${isBest(m.maxStreak,'maxStreak')}">${m.maxStreak}</td>
+<td class="${isBest(m.winRate, "winRate")}">${n(m.winRate, 1)}%</td>
+<td class="${isBest(m.sharpe, "sharpe")}">${n(m.sharpe, 2)}</td>
+<td class="${isBest(m.sortino, "sortino")}">${n(m.sortino, 2)}</td>
+<td class="${isBest(m.profitFactor, "profitFactor")}">${m.profitFactor === Infinity ? "∞" : n(m.profitFactor, 2)}</td>
+<td class="${isBest(m.calmar, "calmar")}">${n(m.calmar, 2)}</td>
+<td class="${isBest(m.maxDD, "maxDD", 1)} neg">-${n(m.maxDD, 1)}</td>
+<td class="${isBest(m.maxLoss, "maxLoss", 1)} neg">${n(m.maxLoss, 1)}</td>
+<td class="${isBest(m.maxStreak, "maxStreak")}">${m.maxStreak}</td>
 <td>${m.maxLoseStreak}</td>
-<td class="pos">${n(m.avgWin,1)}</td>
-<td class="neg">-${n(m.avgLoss,1)}</td>
-<td class="${m.expectancy>=0?'pos':'neg'}">${n(m.expectancy,2)}</td>
+<td class="pos">${n(m.avgWin, 1)}</td>
+<td class="neg">-${n(m.avgLoss, 1)}</td>
+<td class="${m.expectancy >= 0 ? "pos" : "neg"}">${n(m.expectancy, 2)}</td>
 <td>${m.endPos}</td>
-</tr>`});
-h+=`</tbody></table>`;
-el.innerHTML=h;
+</tr>`;
+                });
+                h += `</tbody></table>`;
+                el.innerHTML = h;
 
-// Draw overlay chart
-const ds=[];
-S.forEach((s,i)=>{
-const tsByTs={};s.data.R.forEach(r=>{if(!tsByTs[r.ts])tsByTs[r.ts]=0;tsByTs[r.ts]+=r.pnl});
-const pts=Object.entries(tsByTs).sort((a,b)=>+a[0]-+b[0]).map(e=>({x:+e[0],y:e[1]}));
-ds.push({label:s.name,data:pts,borderColor:clrs[i%clrs.length],borderWidth:1.5,pointRadius:0})});
+                // Draw overlay chart
+                const ds = [];
+                S.forEach((s, i) => {
+                    const tsByTs = {};
+                    s.data.R.forEach(r => {
+                        if (!tsByTs[r.ts]) tsByTs[r.ts] = 0;
+                        tsByTs[r.ts] += r.pnl;
+                    });
+                    const pts = Object.entries(tsByTs)
+                        .sort((a, b) => +a[0] - +b[0])
+                        .map(e => ({ x: +e[0], y: e[1] }));
+                    ds.push({
+                        label: s.name,
+                        data: pts,
+                        borderColor: clrs[i % clrs.length],
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                    });
+                });
 
-CH.cmp=new Chart(document.getElementById('cmpChart'),{type:'line',data:{datasets:ds},
-options:{responsive:true,maintainAspectRatio:false,
-plugins:{legend:{labels:{color:'#8a9bb8',font:{size:9,family:'JetBrains Mono'}}},zoom:{zoom:{wheel:{enabled:true,speed:0.1},pinch:{enabled:true},mode:'x'},pan:{enabled:true,mode:'x'},limits:{x:{min:'original',max:'original',minRange:50}}}},
-scales:{x:{type:'linear',border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}},
-y:{border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}});
-addDblReset(CH.cmp)}
+                CH.cmp = new Chart(document.getElementById("cmpChart"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { labels: { color: "#8a9bb8", font: { size: 9, family: "JetBrains Mono" } } },
+                            zoom: {
+                                zoom: { wheel: { enabled: true, speed: 0.1 }, pinch: { enabled: true }, mode: "x" },
+                                pan: { enabled: true, mode: "x" },
+                                limits: { x: { min: "original", max: "original", minRange: 50 } },
+                            },
+                        },
+                        scales: {
+                            x: {
+                                type: "linear",
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                            y: {
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+                addDblReset(CH.cmp);
+            }
 
-// ═══════════════════════════════════════════════════════
-//  SIDEBAR
-// ═══════════════════════════════════════════════════════
-function rS(){const e=document.getElementById("sl");e.innerHTML=S.map((s,i)=>{const p=s.data.pft||0;
-return`<div class="strat-item ${i===ai?'active':''}" onclick="sel(${i})"><span class="dot" style="background:${clrs[i%clrs.length]}"></span><span class="name">${s.name}</span><span class="pnl ${p>=0?'pos':'neg'}">${p>=0?'+':''}${Math.round(p)}</span><span class="del" onclick="event.stopPropagation();del(${i})">x</span></div>`}).join("")}
-function sel(i){ai=i;PS={};rS();showPage('det')}
-function del(i){S.splice(i,1);if(ai>=S.length)ai=S.length-1;sv();rS();if(curPage==='cmp')renderCompare();else if(ai>=0)rD();else sE()}
-function sE(){document.getElementById("es").style.display="";document.getElementById("db").style.display="none"}
+            // ═══════════════════════════════════════════════════════
+            //  SIDEBAR
+            // ═══════════════════════════════════════════════════════
+            function rS() {
+                const e = document.getElementById("sl");
+                e.innerHTML = S.map((s, i) => {
+                    const p = s.data.pft || 0;
+                    return `<div class="strat-item ${i === ai ? "active" : ""}" onclick="sel(${i})"><span class="dot" style="background:${clrs[i % clrs.length]}"></span><span class="name">${s.name}</span><span class="pnl ${p >= 0 ? "pos" : "neg"}">${p >= 0 ? "+" : ""}${Math.round(p)}</span><span class="del" onclick="event.stopPropagation();del(${i})">x</span></div>`;
+                }).join("");
+            }
+            function sel(i) {
+                ai = i;
+                PS = {};
+                rS();
+                showPage("det");
+            }
+            function del(i) {
+                S.splice(i, 1);
+                if (ai >= S.length) ai = S.length - 1;
+                sv();
+                rS();
+                if (curPage === "cmp") renderCompare();
+                else if (ai >= 0) rD();
+                else sE();
+            }
+            function sE() {
+                document.getElementById("es").style.display = "";
+                document.getElementById("db").style.display = "none";
+            }
 
-// ═══════════════════════════════════════════════════════
-//  PAGE 2: STRATEGY DETAIL (existing dashboard)
-// ═══════════════════════════════════════════════════════
-function tp(id){const s=PS[id]||"n";if(s==="x"){restoreAll()}else{switchTo(id)}}
-function mp(id,e){e.stopPropagation();const s=PS[id]||"n";PS[id]=s==="m"?"n":"m";if(PS[id]==="n")Object.keys(PS).forEach(k=>{if(k!==id)PS[k]="n"});aP()}
-function aP(){document.querySelectorAll(".panel[data-id]").forEach(el=>{const s=PS[el.dataset.id]||"n";el.classList.toggle("min",s==="m");el.classList.toggle("max",s==="x")});requestAnimationFrame(()=>Object.values(CH).forEach(c=>c&&c.resize&&c.resize()))}
-function rD(){if(ai<0||!S[ai]){sE();return}document.getElementById("es").style.display="none";document.getElementById("db").style.display="";
-const D=S[ai].data,pr=[...new Set(D.R.map(r=>r.p))].sort(),pp={},pm={};
-pr.forEach(p=>{const rw=D.R.filter(r=>r.p===p);pp[p]=rw.length?rw[rw.length-1].pnl:0});
-const ot=D.T.filter(t=>t.b==="SUBMISSION"||t.s==="SUBMISSION"),ht=ot.length>0;
-(D.pos||[]).forEach(p=>pm[p.symbol]=p.quantity);
-if(Object.keys(pm).length===0&&ot.length>0){pr.forEach(p=>{let pos=0;ot.filter(t=>t.sym===p).forEach(t=>{pos+=t.b==="SUBMISSION"?t.q:-t.q});pm[p]=pos})}
-Object.values(CH).forEach(c=>c&&c.destroy&&c.destroy());CH={};
-const db=document.getElementById("db");
-let h=`<div class="metrics"><div class="m-card"><div class="label">Total PnL</div><div class="val ${D.pft>=0?'pos':'neg'}">${fm(D.pft)}</div><div class="sub">${D.sid?'Sub:'+D.sid.slice(0,8):'Round '+D.rnd}</div></div>`;
-pr.forEach(p=>{h+=`<div class="m-card"><div class="label">${p}</div><div class="val ${(pp[p]||0)>=0?'pos':'neg'}">${fm(pp[p]||0)}</div><div class="sub">pos: ${pm[p]!==undefined?pm[p]:'—'}</div></div>`});
-h+=`<div class="m-card"><div class="label">Trades</div><div class="val">${ot.length}</div><div class="sub">${D.R.length} ticks</div></div></div>`;
-h+=mk('tpnl','Total PnL','<div class="cw tall"><canvas id="cTP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>');
-h+=mk('pnl','PnL by product','<div class="cw tall"><canvas id="cP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>');
-pr.forEach(p=>h+=mk('ob_'+p,p+' order book','<div class="cw tall"><canvas id="cO_'+p+'"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>'));
-if(ht)h+=mk('pos','Position (cumulative)','<div class="cw tall"><canvas id="cPos"></canvas></div>');
-h+=mk('bar','PnL breakdown','<div class="cw"><canvas id="cB"></canvas></div>');
-pr.forEach(p=>h+=mk('sp_'+p,p+' spread','<div class="cw"><canvas id="cSp_'+p+'"></canvas></div>'));
-if(ht)h+=mk('ttbl','Trade log','<div style="margin-bottom:6px"><select id="tf"><option value="A">All</option>'+pr.map(p=>'<option>'+p+'</option>').join('')+'</select></div><div class="tw" id="tt"></div>');
-h+=mk('atbl','Activity log','<div style="margin-bottom:6px"><select id="af"><option value="A">All</option>'+pr.map(p=>'<option>'+p+'</option>').join('')+'</select></div><div class="tw" id="at"></div>');
-db.innerHTML=h;
-dTP(D,pr,ot);dP(D,pr);pr.forEach(p=>dO(D,p,ot));if(ht)drawCumPos(pr,ot);dB(pr,pp);pr.forEach(p=>dSp(D,p));
-if(ht){fT(ot);document.getElementById("tf").onchange=e=>fT(ot,e.target.value)}
-fA(D);document.getElementById("af").onchange=e=>fA(D,e.target.value);aP()}
-function mk(id,t,b){return`<div class="panel" data-id="${id}"><div class="panel-header" onclick="tp('${id}')"><h3>${t}</h3><span class="btn back-btn" onclick="restoreAll(event)">&#x2190;</span><span class="btn" onclick="mp('${id}',event)">_</span></div><div class="viz-nav" id="nav_${id}"></div><div class="panel-body">${b}</div></div>`}
-function buildNav(id){const nav=document.getElementById('nav_'+id);if(!nav)return;const panels=document.querySelectorAll('.panel[data-id]');
-nav.innerHTML='';panels.forEach(p=>{const pid=p.dataset.id;const title=p.querySelector('h3').textContent;const btn=document.createElement('button');
-btn.textContent=title;btn.className=pid===id?'on':'';btn.onclick=e=>{e.stopPropagation();switchTo(pid)};nav.appendChild(btn)})}
-function switchTo(id){Object.keys(PS).forEach(k=>PS[k]="m");PS[id]="x";aP();buildNav(id);document.querySelector('.sidebar').classList.add('hidden');document.querySelector('.upload-area').style.display='none';document.querySelectorAll('.sidebar h2').forEach(h=>h.style.display='none')}
-function restoreAll(e){if(e)e.stopPropagation();Object.keys(PS).forEach(k=>PS[k]="n");const sb=document.querySelector('.sidebar');sb.classList.remove('hidden');document.querySelector('.upload-area').style.display='';document.querySelectorAll('.sidebar h2').forEach(h=>h.style.display='');aP()}
-function fm(v){return(v>=0?'+':'')+Math.round(v).toLocaleString()}
-// Charts
-const CC={EMERALDS:"#00e676",TOMATOES:"#ff5252",g(p){return this[p]||"#7c4dff"}};
-function fitY(chart){const xScale=chart.scales.x;const xMin=xScale.min;const xMax=xScale.max;let yMin=Infinity,yMax=-Infinity;
-chart.data.datasets.forEach(ds=>{if(!ds.data||ds.hidden)return;ds.data.forEach(pt=>{const px=pt.x!==undefined?pt.x:0;const py=pt.y!==undefined?pt.y:0;
-if(px>=xMin&&px<=xMax){if(py<yMin)yMin=py;if(py>yMax)yMax=py}})});
-if(yMin===Infinity||yMax===-Infinity)return;const range=yMax-yMin||1;const margin=range*0.15;
-chart.options.scales.y.min=Math.floor(yMin-margin);chart.options.scales.y.max=Math.ceil(yMax+margin);chart.update('none')}
-function zo(){return{zoom:{wheel:{enabled:true,speed:0.1},pinch:{enabled:true},mode:'x',onZoomComplete:function({chart}){fitY(chart)}},
-pan:{enabled:true,mode:'x',onPanComplete:function({chart}){fitY(chart)}},limits:{x:{min:'original',max:'original',minRange:50}}}}
-function addDblReset(chart){if(!chart||!chart.canvas)return;chart.canvas.addEventListener('dblclick',()=>{chart.resetZoom();chart.options.scales.y.min=undefined;chart.options.scales.y.max=undefined;chart.update()})}
-function bo(z){return{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:"#8a9bb8",font:{size:9,family:"JetBrains Mono"}}},zoom:z?zo():undefined,tooltip:{callbacks:{label:function(ctx){const meta=ctx.dataset._meta;if(meta&&meta[ctx.dataIndex]){const m=meta[ctx.dataIndex];return`${ctx.dataset.label}: ${m.price} × ${m.qty} (pos: ${m.pos})`}return ctx.dataset.label+': '+ctx.formattedValue}},titleFont:{family:'JetBrains Mono',size:10},bodyFont:{family:'JetBrains Mono',size:11},backgroundColor:'#1a2538',borderColor:'#2a4060',borderWidth:1}},scales:{x:{type:'linear',border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}},y:{border:{color:'#2a4060',width:1},ticks:{color:"#556b8a",font:{size:8,family:"JetBrains Mono"}},grid:{color:"rgba(255,255,255,.03)"}}}}}
-function dTP(D,pr,trades){const tsByTs={};D.R.forEach(r=>{if(!tsByTs[r.ts])tsByTs[r.ts]=0;tsByTs[r.ts]+=r.pnl});
-const totalData=Object.entries(tsByTs).map(([ts,pnl])=>({x:+ts,y:pnl})).sort((a,b)=>a.x-b.x);
-const pnlLookup={};totalData.forEach(d=>pnlLookup[d.x]=d.y);
-const ds=[{label:"Total PnL",data:totalData,borderColor:"#18ffff",borderWidth:2,pointRadius:0,fill:{target:"origin",above:"rgba(24,255,255,.08)",below:"rgba(255,82,82,.08)"}}];
-if(D.G.length)ds.push({label:"Official",data:D.G.map(g=>({x:g.ts,y:g.v})),borderColor:"#ffd740",borderWidth:1.5,pointRadius:0,borderDash:[4,3]});
-if(trades&&trades.length){const buys=trades.filter(t=>t.b==="SUBMISSION");const sells=trades.filter(t=>t.s==="SUBMISSION");
-const snapPnl=(ts)=>{const k=Object.keys(pnlLookup).map(Number).sort((a,b)=>a-b);let best=k[0];for(const t of k){if(t<=ts)best=t;else break}return pnlLookup[best]||0};
-// Track running position for tooltip
-const allT=[...trades].sort((a,b)=>a.ts-b.ts);const posAt={};let rp=0;
-allT.forEach(t=>{rp+=t.b==="SUBMISSION"?t.q:-t.q;posAt[t.ts+'_'+t.sym+'_'+(t.b==="SUBMISSION"?'B':'S')]=rp});
-let bp=0;const buyMeta=buys.map(t=>{bp+=t.q;return{price:t.px,qty:t.q,pos:bp}});
-let sp2=0;const sellMeta=sells.map(t=>{sp2-=t.q;return{price:t.px,qty:t.q,pos:sp2}});
-if(buys.length)ds.push({label:"BUY",data:buys.map(t=>({x:t.ts,y:snapPnl(t.ts)})),_meta:buyMeta,borderWidth:0,pointRadius:5,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false});
-if(sells.length)ds.push({label:"SELL",data:sells.map(t=>({x:t.ts,y:snapPnl(t.ts)})),_meta:sellMeta,borderWidth:0,pointRadius:5,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false})}
-CH.tpnl=new Chart(document.getElementById("cTP"),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH.tpnl)}
-function dP(D,pr){const ds=[];if(D.G.length)ds.push({label:"Total",data:D.G.map(g=>({x:g.ts,y:g.v})),borderColor:"#18ffff",borderWidth:2,pointRadius:0,fill:{target:"origin",above:"rgba(24,255,255,.06)",below:"rgba(255,82,82,.06)"}});
-pr.forEach(p=>{const rw=D.R.filter(r=>r.p===p);ds.push({label:p,data:rw.map(r=>({x:r.ts,y:r.pnl})),borderColor:CC.g(p),borderWidth:1.5,pointRadius:0})});
-CH.pnl=new Chart(document.getElementById("cP"),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH.pnl)}
-function dO(D,p,trades){const rw=D.R.filter(r=>r.p===p),ds=[
-{label:"mid",data:rw.map(r=>({x:r.ts,y:r.mid})),borderColor:"#556b8a",borderWidth:1,pointRadius:0,borderDash:[3,3]},
-{label:"bid1",data:rw.filter(r=>r.b1).map(r=>({x:r.ts,y:r.b1})),borderColor:"#448aff",borderWidth:.8,pointRadius:0},
-{label:"ask1",data:rw.filter(r=>r.a1).map(r=>({x:r.ts,y:r.a1})),borderColor:"#ff5252",borderWidth:.8,pointRadius:0},
-{label:"bid wall",data:rw.filter(r=>r.b2).map(r=>({x:r.ts,y:r.b2})),borderColor:"rgba(68,138,255,.6)",borderWidth:1.2,pointRadius:0,borderDash:[4,3]},
-{label:"ask wall",data:rw.filter(r=>r.a2).map(r=>({x:r.ts,y:r.a2})),borderColor:"rgba(255,82,82,.6)",borderWidth:1.2,pointRadius:0,borderDash:[4,3]}];
-const pt=trades.filter(t=>t.sym===p),bu=pt.filter(t=>t.b==="SUBMISSION"),se=pt.filter(t=>t.s==="SUBMISSION");
-// Track cumulative position per product for tooltip
-const sorted=[...pt].sort((a,b)=>a.ts-b.ts);let cpos=0;const posMap={};
-sorted.forEach(t=>{cpos+=t.b==="SUBMISSION"?t.q:-t.q;posMap[t.ts+'_'+(t.b==="SUBMISSION"?'B':'S')+'_'+t.px]=cpos});
-if(bu.length){const meta=bu.map(t=>({price:t.px,qty:t.q,pos:posMap[t.ts+'_B_'+t.px]||0}));
-ds.push({label:"BUY",data:bu.map(t=>({x:t.ts,y:t.px})),_meta:meta,borderWidth:0,pointRadius:4,pointStyle:"triangle",pointBackgroundColor:"#00e676",showLine:false})}
-if(se.length){const meta=se.map(t=>({price:t.px,qty:t.q,pos:posMap[t.ts+'_S_'+t.px]||0}));
-ds.push({label:"SELL",data:se.map(t=>({x:t.ts,y:t.px})),_meta:meta,borderWidth:0,pointRadius:4,pointStyle:"triangle",pointRotation:180,pointBackgroundColor:"#ff5252",showLine:false})}
-CH['ob_'+p]=new Chart(document.getElementById("cO_"+p),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH['ob_'+p])}
-function drawCumPos(pr,trades){
-const ds=[];const allTs=new Set();
-const posData={};
-// Per-product cumulative position
-pr.forEach((p,i)=>{
-const pt=trades.filter(t=>t.sym===p).sort((a,b)=>a.ts-b.ts);
-let pos=0;const data=[];
-pt.forEach(t=>{pos+=t.b==="SUBMISSION"?t.q:-t.q;data.push({x:t.ts,y:pos});allTs.add(t.ts)});
-posData[p]=data;
-ds.push({label:p,data,borderColor:CC.g(p),borderWidth:1.5,pointRadius:0})});
-// Net total position across all products
-const sortedTs=[...allTs].sort((a,b)=>a-b);
-const cumByProduct={};pr.forEach(p=>cumByProduct[p]=0);
-const netData=[];
-sortedTs.forEach(ts=>{
-pr.forEach(p=>{const match=posData[p].find(d=>d.x===ts);if(match)cumByProduct[p]=match.y});
-netData.push({x:ts,y:Object.values(cumByProduct).reduce((a,b)=>a+b,0)})});
-ds.push({label:'Net total',data:netData,borderColor:'#18ffff',borderWidth:2,pointRadius:0,borderDash:[6,3],
-fill:{target:'origin',above:'rgba(24,255,255,.04)',below:'rgba(255,82,82,.04)'}});
-// Limit lines
-const maxTs=sortedTs.length?sortedTs[sortedTs.length-1]:200000;const minTs=sortedTs.length?sortedTs[0]:0;
-ds.push({label:'+80 limit',data:[{x:minTs,y:80},{x:maxTs,y:80}],borderColor:'rgba(255,82,82,.3)',borderWidth:1,borderDash:[4,4],pointRadius:0});
-ds.push({label:'-80 limit',data:[{x:minTs,y:-80},{x:maxTs,y:-80}],borderColor:'rgba(255,82,82,.3)',borderWidth:1,borderDash:[4,4],pointRadius:0});
-CH.pos=new Chart(document.getElementById("cPos"),{type:"line",data:{datasets:ds},options:bo(true)});addDblReset(CH.pos)}
-function dB(pr,pp){const v=pr.map(p=>pp[p]||0);CH.bar=new Chart(document.getElementById("cB"),{type:"bar",data:{labels:pr,datasets:[{data:v,backgroundColor:v.map(x=>x>=0?"rgba(0,230,118,.5)":"rgba(255,82,82,.5)"),borderRadius:4}]},options:{...bo(false),plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#556b8a",font:{size:9}},grid:{display:false}},y:{ticks:{color:"#556b8a",font:{size:9}},grid:{color:"rgba(255,255,255,.03)"}}}}})}
-function dSp(D,p){const rw=D.R.filter(r=>r.p===p&&r.a1&&r.b1),sp=rw.map(r=>r.a1-r.b1);if(!sp.length)return;
-const bn={};sp.forEach(s=>bn[s]=(bn[s]||0)+1);const lb=[],vl=[];for(let i=Math.min(...sp);i<=Math.max(...sp);i++){lb.push(i);vl.push(bn[i]||0)}
-CH['sp_'+p]=new Chart(document.getElementById("cSp_"+p),{type:"bar",data:{labels:lb,datasets:[{data:vl,backgroundColor:CC.g(p)+"77",borderRadius:3}]},options:{...bo(false),plugins:{legend:{display:false}},scales:{x:{ticks:{color:"#556b8a",font:{size:9}},grid:{display:false}},y:{ticks:{color:"#556b8a",font:{size:9}},grid:{color:"rgba(255,255,255,.03)"}}}}})}
-function fT(trades,f){const sh=(!f||f==="A")?trades:trades.filter(t=>t.sym===f);
-document.getElementById("tt").innerHTML=`<table><thead><tr><th>ts</th><th>side</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh.slice(-300).map(t=>{const sd=t.b==="SUBMISSION"?"BUY":"SELL";return`<tr><td>${t.ts}</td><td class="${sd==='BUY'?'pos':'neg'}">${sd}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`}).join('')}</tbody></table>`}
-function fA(D,f){const rw=(!f||f==="A")?D.R:D.R.filter(r=>r.p===f);
-document.getElementById("at").innerHTML=`<table><thead><tr><th>ts</th><th>prod</th><th>bid1</th><th>bv1</th><th>ask1</th><th>av1</th><th>mid</th><th>pnl</th></tr></thead><tbody>${rw.slice(-300).map(r=>`<tr><td>${r.ts}</td><td>${r.p}</td><td style="color:#448aff">${r.b1||''}</td><td>${r.bv1||''}</td><td style="color:#ff5252">${r.a1||''}</td><td>${r.av1||''}</td><td>${r.mid}</td><td class="${r.pnl>=0?'pos':'neg'}">${r.pnl.toFixed(1)}</td></tr>`).join('')}</tbody></table>`}
+            // ═══════════════════════════════════════════════════════
+            //  PAGE 2: STRATEGY DETAIL (existing dashboard)
+            // ═══════════════════════════════════════════════════════
+            function tp(id) {
+                const s = PS[id] || "n";
+                if (s === "x") {
+                    restoreAll();
+                } else {
+                    switchTo(id);
+                }
+            }
+            function mp(id, e) {
+                e.stopPropagation();
+                const s = PS[id] || "n";
+                PS[id] = s === "m" ? "n" : "m";
+                if (PS[id] === "n")
+                    Object.keys(PS).forEach(k => {
+                        if (k !== id) PS[k] = "n";
+                    });
+                aP();
+            }
+            function aP() {
+                document.querySelectorAll(".panel[data-id]").forEach(el => {
+                    const s = PS[el.dataset.id] || "n";
+                    el.classList.toggle("min", s === "m");
+                    el.classList.toggle("max", s === "x");
+                });
+                requestAnimationFrame(() => Object.values(CH).forEach(c => c && c.resize && c.resize()));
+            }
+            function rD() {
+                if (ai < 0 || !S[ai]) {
+                    sE();
+                    return;
+                }
+                document.getElementById("es").style.display = "none";
+                document.getElementById("db").style.display = "";
+                const D = S[ai].data,
+                    pr = [...new Set(D.R.map(r => r.p))].sort(),
+                    pp = {},
+                    pm = {};
+                pr.forEach(p => {
+                    const rw = D.R.filter(r => r.p === p);
+                    pp[p] = rw.length ? rw[rw.length - 1].pnl : 0;
+                });
+                const ot = D.T.filter(t => t.b === "SUBMISSION" || t.s === "SUBMISSION"),
+                    ht = ot.length > 0;
+                (D.pos || []).forEach(p => (pm[p.symbol] = p.quantity));
+                if (Object.keys(pm).length === 0 && ot.length > 0) {
+                    pr.forEach(p => {
+                        let pos = 0;
+                        ot.filter(t => t.sym === p).forEach(t => {
+                            pos += t.b === "SUBMISSION" ? t.q : -t.q;
+                        });
+                        pm[p] = pos;
+                    });
+                }
+                Object.values(CH).forEach(c => c && c.destroy && c.destroy());
+                CH = {};
+                const db = document.getElementById("db");
+                let h = `<div class="metrics"><div class="m-card"><div class="label">Total PnL</div><div class="val ${D.pft >= 0 ? "pos" : "neg"}">${fm(D.pft)}</div><div class="sub">${D.sid ? "Sub:" + D.sid.slice(0, 8) : "Round " + D.rnd}</div></div>`;
+                pr.forEach(p => {
+                    h += `<div class="m-card"><div class="label">${p}</div><div class="val ${(pp[p] || 0) >= 0 ? "pos" : "neg"}">${fm(pp[p] || 0)}</div><div class="sub">pos: ${pm[p] !== undefined ? pm[p] : "—"}</div></div>`;
+                });
+                h += `<div class="m-card"><div class="label">Trades</div><div class="val">${ot.length}</div><div class="sub">${D.R.length} ticks</div></div></div>`;
+                h += mk(
+                    "tpnl",
+                    "Total PnL",
+                    '<div class="cw tall"><canvas id="cTP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>',
+                );
+                h += mk(
+                    "pnl",
+                    "PnL by product",
+                    '<div class="cw tall"><canvas id="cP"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>',
+                );
+                pr.forEach(
+                    p =>
+                        (h += mk(
+                            "ob_" + p,
+                            p + " order book",
+                            '<div class="cw tall"><canvas id="cO_' +
+                                p +
+                                '"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div>',
+                        )),
+                );
+                if (ht)
+                    h += mk("pos", "Position (cumulative)", '<div class="cw tall"><canvas id="cPos"></canvas></div>');
+                h += mk("bar", "PnL breakdown", '<div class="cw"><canvas id="cB"></canvas></div>');
+                pr.forEach(
+                    p =>
+                        (h += mk(
+                            "sp_" + p,
+                            p + " spread",
+                            '<div class="cw"><canvas id="cSp_' + p + '"></canvas></div>',
+                        )),
+                );
+                if (ht)
+                    h += mk(
+                        "ttbl",
+                        "Trade log",
+                        '<div style="margin-bottom:6px"><select id="tf"><option value="A">All</option>' +
+                            pr.map(p => "<option>" + p + "</option>").join("") +
+                            '</select></div><div class="tw" id="tt"></div>',
+                    );
+                h += mk(
+                    "atbl",
+                    "Activity log",
+                    '<div style="margin-bottom:6px"><select id="af"><option value="A">All</option>' +
+                        pr.map(p => "<option>" + p + "</option>").join("") +
+                        '</select></div><div class="tw" id="at"></div>',
+                );
+                db.innerHTML = h;
+                dTP(D, pr, ot);
+                dP(D, pr);
+                pr.forEach(p => dO(D, p, ot));
+                if (ht) drawCumPos(pr, ot);
+                dB(pr, pp);
+                pr.forEach(p => dSp(D, p));
+                if (ht) {
+                    fT(ot);
+                    document.getElementById("tf").onchange = e => fT(ot, e.target.value);
+                }
+                fA(D);
+                document.getElementById("af").onchange = e => fA(D, e.target.value);
+                aP();
+            }
+            function mk(id, t, b) {
+                return `<div class="panel" data-id="${id}"><div class="panel-header" onclick="tp('${id}')"><h3>${t}</h3><span class="btn back-btn" onclick="restoreAll(event)">&#x2190;</span><span class="btn" onclick="mp('${id}',event)">_</span></div><div class="viz-nav" id="nav_${id}"></div><div class="panel-body">${b}</div></div>`;
+            }
+            function buildNav(id) {
+                const nav = document.getElementById("nav_" + id);
+                if (!nav) return;
+                const panels = document.querySelectorAll(".panel[data-id]");
+                nav.innerHTML = "";
+                panels.forEach(p => {
+                    const pid = p.dataset.id;
+                    const title = p.querySelector("h3").textContent;
+                    const btn = document.createElement("button");
+                    btn.textContent = title;
+                    btn.className = pid === id ? "on" : "";
+                    btn.onclick = e => {
+                        e.stopPropagation();
+                        switchTo(pid);
+                    };
+                    nav.appendChild(btn);
+                });
+            }
+            function switchTo(id) {
+                Object.keys(PS).forEach(k => (PS[k] = "m"));
+                PS[id] = "x";
+                aP();
+                buildNav(id);
+                document.querySelector(".sidebar").classList.add("hidden");
+                document.querySelector(".upload-area").style.display = "none";
+                document.querySelectorAll(".sidebar h2").forEach(h => (h.style.display = "none"));
+            }
+            function restoreAll(e) {
+                if (e) e.stopPropagation();
+                Object.keys(PS).forEach(k => (PS[k] = "n"));
+                const sb = document.querySelector(".sidebar");
+                sb.classList.remove("hidden");
+                document.querySelector(".upload-area").style.display = "";
+                document.querySelectorAll(".sidebar h2").forEach(h => (h.style.display = ""));
+                aP();
+            }
+            function fm(v) {
+                return (v >= 0 ? "+" : "") + Math.round(v).toLocaleString();
+            }
+            // Charts
+            const CC = {
+                EMERALDS: "#00e676",
+                TOMATOES: "#ff5252",
+                g(p) {
+                    return this[p] || "#7c4dff";
+                },
+            };
+            function fitY(chart) {
+                const xScale = chart.scales.x;
+                const xMin = xScale.min;
+                const xMax = xScale.max;
+                let yMin = Infinity,
+                    yMax = -Infinity;
+                chart.data.datasets.forEach(ds => {
+                    if (!ds.data || ds.hidden) return;
+                    ds.data.forEach(pt => {
+                        const px = pt.x !== undefined ? pt.x : 0;
+                        const py = pt.y !== undefined ? pt.y : 0;
+                        if (px >= xMin && px <= xMax) {
+                            if (py < yMin) yMin = py;
+                            if (py > yMax) yMax = py;
+                        }
+                    });
+                });
+                if (yMin === Infinity || yMax === -Infinity) return;
+                const range = yMax - yMin || 1;
+                const margin = range * 0.15;
+                chart.options.scales.y.min = Math.floor(yMin - margin);
+                chart.options.scales.y.max = Math.ceil(yMax + margin);
+                chart.update("none");
+            }
+            function zo() {
+                return {
+                    zoom: {
+                        wheel: { enabled: true, speed: 0.1 },
+                        pinch: { enabled: true },
+                        mode: "x",
+                        onZoomComplete: function ({ chart }) {
+                            fitY(chart);
+                        },
+                    },
+                    pan: {
+                        enabled: true,
+                        mode: "x",
+                        onPanComplete: function ({ chart }) {
+                            fitY(chart);
+                        },
+                    },
+                    limits: { x: { min: "original", max: "original", minRange: 50 } },
+                };
+            }
+            function addDblReset(chart) {
+                if (!chart || !chart.canvas) return;
+                chart.canvas.addEventListener("dblclick", () => {
+                    chart.resetZoom();
+                    chart.options.scales.y.min = undefined;
+                    chart.options.scales.y.max = undefined;
+                    chart.update();
+                });
+            }
+            function bo(z) {
+                return {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: "#8a9bb8", font: { size: 9, family: "JetBrains Mono" } } },
+                        zoom: z ? zo() : undefined,
+                        tooltip: {
+                            callbacks: {
+                                label: function (ctx) {
+                                    const meta = ctx.dataset._meta;
+                                    if (meta && meta[ctx.dataIndex]) {
+                                        const m = meta[ctx.dataIndex];
+                                        return `${ctx.dataset.label}: ${m.price} × ${m.qty} (pos: ${m.pos})`;
+                                    }
+                                    return ctx.dataset.label + ": " + ctx.formattedValue;
+                                },
+                            },
+                            titleFont: { family: "JetBrains Mono", size: 10 },
+                            bodyFont: { family: "JetBrains Mono", size: 11 },
+                            backgroundColor: "#1a2538",
+                            borderColor: "#2a4060",
+                            borderWidth: 1,
+                        },
+                    },
+                    scales: {
+                        x: {
+                            type: "linear",
+                            border: { color: "#2a4060", width: 1 },
+                            ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                            grid: { color: "rgba(255,255,255,.03)" },
+                        },
+                        y: {
+                            border: { color: "#2a4060", width: 1 },
+                            ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                            grid: { color: "rgba(255,255,255,.03)" },
+                        },
+                    },
+                };
+            }
+            function dTP(D, pr, trades) {
+                const tsByTs = {};
+                D.R.forEach(r => {
+                    if (!tsByTs[r.ts]) tsByTs[r.ts] = 0;
+                    tsByTs[r.ts] += r.pnl;
+                });
+                const totalData = Object.entries(tsByTs)
+                    .map(([ts, pnl]) => ({ x: +ts, y: pnl }))
+                    .sort((a, b) => a.x - b.x);
+                const pnlLookup = {};
+                totalData.forEach(d => (pnlLookup[d.x] = d.y));
+                const ds = [
+                    {
+                        label: "Total PnL",
+                        data: totalData,
+                        borderColor: "#18ffff",
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: { target: "origin", above: "rgba(24,255,255,.08)", below: "rgba(255,82,82,.08)" },
+                    },
+                ];
+                if (D.G.length)
+                    ds.push({
+                        label: "Official",
+                        data: D.G.map(g => ({ x: g.ts, y: g.v })),
+                        borderColor: "#ffd740",
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        borderDash: [4, 3],
+                    });
+                if (trades && trades.length) {
+                    const buys = trades.filter(t => t.b === "SUBMISSION");
+                    const sells = trades.filter(t => t.s === "SUBMISSION");
+                    const snapPnl = ts => {
+                        const k = Object.keys(pnlLookup)
+                            .map(Number)
+                            .sort((a, b) => a - b);
+                        let best = k[0];
+                        for (const t of k) {
+                            if (t <= ts) best = t;
+                            else break;
+                        }
+                        return pnlLookup[best] || 0;
+                    };
+                    // Track running position for tooltip
+                    const allT = [...trades].sort((a, b) => a.ts - b.ts);
+                    const posAt = {};
+                    let rp = 0;
+                    allT.forEach(t => {
+                        rp += t.b === "SUBMISSION" ? t.q : -t.q;
+                        posAt[t.ts + "_" + t.sym + "_" + (t.b === "SUBMISSION" ? "B" : "S")] = rp;
+                    });
+                    let bp = 0;
+                    const buyMeta = buys.map(t => {
+                        bp += t.q;
+                        return { price: t.px, qty: t.q, pos: bp };
+                    });
+                    let sp2 = 0;
+                    const sellMeta = sells.map(t => {
+                        sp2 -= t.q;
+                        return { price: t.px, qty: t.q, pos: sp2 };
+                    });
+                    if (buys.length)
+                        ds.push({
+                            label: "BUY",
+                            data: buys.map(t => ({ x: t.ts, y: snapPnl(t.ts) })),
+                            _meta: buyMeta,
+                            borderWidth: 0,
+                            pointRadius: 5,
+                            pointStyle: "triangle",
+                            pointBackgroundColor: "#00e676",
+                            showLine: false,
+                        });
+                    if (sells.length)
+                        ds.push({
+                            label: "SELL",
+                            data: sells.map(t => ({ x: t.ts, y: snapPnl(t.ts) })),
+                            _meta: sellMeta,
+                            borderWidth: 0,
+                            pointRadius: 5,
+                            pointStyle: "triangle",
+                            pointRotation: 180,
+                            pointBackgroundColor: "#ff5252",
+                            showLine: false,
+                        });
+                }
+                CH.tpnl = new Chart(document.getElementById("cTP"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(CH.tpnl);
+            }
+            function dP(D, pr) {
+                const ds = [];
+                if (D.G.length)
+                    ds.push({
+                        label: "Total",
+                        data: D.G.map(g => ({ x: g.ts, y: g.v })),
+                        borderColor: "#18ffff",
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: { target: "origin", above: "rgba(24,255,255,.06)", below: "rgba(255,82,82,.06)" },
+                    });
+                pr.forEach(p => {
+                    const rw = D.R.filter(r => r.p === p);
+                    ds.push({
+                        label: p,
+                        data: rw.map(r => ({ x: r.ts, y: r.pnl })),
+                        borderColor: CC.g(p),
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                    });
+                });
+                CH.pnl = new Chart(document.getElementById("cP"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(CH.pnl);
+            }
+            function dO(D, p, trades) {
+                const rw = D.R.filter(r => r.p === p),
+                    ds = [
+                        {
+                            label: "mid",
+                            data: rw.map(r => ({ x: r.ts, y: r.mid })),
+                            borderColor: "#556b8a",
+                            borderWidth: 1,
+                            pointRadius: 0,
+                            borderDash: [3, 3],
+                        },
+                        {
+                            label: "bid1",
+                            data: rw.filter(r => r.b1).map(r => ({ x: r.ts, y: r.b1 })),
+                            borderColor: "#448aff",
+                            borderWidth: 0.8,
+                            pointRadius: 0,
+                        },
+                        {
+                            label: "ask1",
+                            data: rw.filter(r => r.a1).map(r => ({ x: r.ts, y: r.a1 })),
+                            borderColor: "#ff5252",
+                            borderWidth: 0.8,
+                            pointRadius: 0,
+                        },
+                        {
+                            label: "bid wall",
+                            data: rw.filter(r => r.b2).map(r => ({ x: r.ts, y: r.b2 })),
+                            borderColor: "rgba(68,138,255,.6)",
+                            borderWidth: 1.2,
+                            pointRadius: 0,
+                            borderDash: [4, 3],
+                        },
+                        {
+                            label: "ask wall",
+                            data: rw.filter(r => r.a2).map(r => ({ x: r.ts, y: r.a2 })),
+                            borderColor: "rgba(255,82,82,.6)",
+                            borderWidth: 1.2,
+                            pointRadius: 0,
+                            borderDash: [4, 3],
+                        },
+                    ];
+                const pt = trades.filter(t => t.sym === p),
+                    bu = pt.filter(t => t.b === "SUBMISSION"),
+                    se = pt.filter(t => t.s === "SUBMISSION");
+                // Track cumulative position per product for tooltip
+                const sorted = [...pt].sort((a, b) => a.ts - b.ts);
+                let cpos = 0;
+                const posMap = {};
+                sorted.forEach(t => {
+                    cpos += t.b === "SUBMISSION" ? t.q : -t.q;
+                    posMap[t.ts + "_" + (t.b === "SUBMISSION" ? "B" : "S") + "_" + t.px] = cpos;
+                });
+                if (bu.length) {
+                    const meta = bu.map(t => ({ price: t.px, qty: t.q, pos: posMap[t.ts + "_B_" + t.px] || 0 }));
+                    ds.push({
+                        label: "BUY",
+                        data: bu.map(t => ({ x: t.ts, y: t.px })),
+                        _meta: meta,
+                        borderWidth: 0,
+                        pointRadius: 4,
+                        pointStyle: "triangle",
+                        pointBackgroundColor: "#00e676",
+                        showLine: false,
+                    });
+                }
+                if (se.length) {
+                    const meta = se.map(t => ({ price: t.px, qty: t.q, pos: posMap[t.ts + "_S_" + t.px] || 0 }));
+                    ds.push({
+                        label: "SELL",
+                        data: se.map(t => ({ x: t.ts, y: t.px })),
+                        _meta: meta,
+                        borderWidth: 0,
+                        pointRadius: 4,
+                        pointStyle: "triangle",
+                        pointRotation: 180,
+                        pointBackgroundColor: "#ff5252",
+                        showLine: false,
+                    });
+                }
+                CH["ob_" + p] = new Chart(document.getElementById("cO_" + p), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(CH["ob_" + p]);
+            }
+            function drawCumPos(pr, trades) {
+                const ds = [];
+                const allTs = new Set();
+                const posData = {};
+                // Per-product cumulative position
+                pr.forEach((p, i) => {
+                    const pt = trades.filter(t => t.sym === p).sort((a, b) => a.ts - b.ts);
+                    let pos = 0;
+                    const data = [];
+                    pt.forEach(t => {
+                        pos += t.b === "SUBMISSION" ? t.q : -t.q;
+                        data.push({ x: t.ts, y: pos });
+                        allTs.add(t.ts);
+                    });
+                    posData[p] = data;
+                    ds.push({ label: p, data, borderColor: CC.g(p), borderWidth: 1.5, pointRadius: 0 });
+                });
+                // Net total position across all products
+                const sortedTs = [...allTs].sort((a, b) => a - b);
+                const cumByProduct = {};
+                pr.forEach(p => (cumByProduct[p] = 0));
+                const netData = [];
+                sortedTs.forEach(ts => {
+                    pr.forEach(p => {
+                        const match = posData[p].find(d => d.x === ts);
+                        if (match) cumByProduct[p] = match.y;
+                    });
+                    netData.push({ x: ts, y: Object.values(cumByProduct).reduce((a, b) => a + b, 0) });
+                });
+                ds.push({
+                    label: "Net total",
+                    data: netData,
+                    borderColor: "#18ffff",
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    borderDash: [6, 3],
+                    fill: { target: "origin", above: "rgba(24,255,255,.04)", below: "rgba(255,82,82,.04)" },
+                });
+                // Limit lines
+                const maxTs = sortedTs.length ? sortedTs[sortedTs.length - 1] : 200000;
+                const minTs = sortedTs.length ? sortedTs[0] : 0;
+                ds.push({
+                    label: "+80 limit",
+                    data: [
+                        { x: minTs, y: 80 },
+                        { x: maxTs, y: 80 },
+                    ],
+                    borderColor: "rgba(255,82,82,.3)",
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                });
+                ds.push({
+                    label: "-80 limit",
+                    data: [
+                        { x: minTs, y: -80 },
+                        { x: maxTs, y: -80 },
+                    ],
+                    borderColor: "rgba(255,82,82,.3)",
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                });
+                CH.pos = new Chart(document.getElementById("cPos"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(CH.pos);
+            }
+            function dB(pr, pp) {
+                const v = pr.map(p => pp[p] || 0);
+                CH.bar = new Chart(document.getElementById("cB"), {
+                    type: "bar",
+                    data: {
+                        labels: pr,
+                        datasets: [
+                            {
+                                data: v,
+                                backgroundColor: v.map(x => (x >= 0 ? "rgba(0,230,118,.5)" : "rgba(255,82,82,.5)")),
+                                borderRadius: 4,
+                            },
+                        ],
+                    },
+                    options: {
+                        ...bo(false),
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: "#556b8a", font: { size: 9 } }, grid: { display: false } },
+                            y: {
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
+            function dSp(D, p) {
+                const rw = D.R.filter(r => r.p === p && r.a1 && r.b1),
+                    sp = rw.map(r => r.a1 - r.b1);
+                if (!sp.length) return;
+                const bn = {};
+                sp.forEach(s => (bn[s] = (bn[s] || 0) + 1));
+                const lb = [],
+                    vl = [];
+                for (let i = Math.min(...sp); i <= Math.max(...sp); i++) {
+                    lb.push(i);
+                    vl.push(bn[i] || 0);
+                }
+                CH["sp_" + p] = new Chart(document.getElementById("cSp_" + p), {
+                    type: "bar",
+                    data: { labels: lb, datasets: [{ data: vl, backgroundColor: CC.g(p) + "77", borderRadius: 3 }] },
+                    options: {
+                        ...bo(false),
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: "#556b8a", font: { size: 9 } }, grid: { display: false } },
+                            y: {
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
+            function fT(trades, f) {
+                const sh = !f || f === "A" ? trades : trades.filter(t => t.sym === f);
+                document.getElementById("tt").innerHTML =
+                    `<table><thead><tr><th>ts</th><th>side</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh
+                        .slice(-300)
+                        .map(t => {
+                            const sd = t.b === "SUBMISSION" ? "BUY" : "SELL";
+                            return `<tr><td>${t.ts}</td><td class="${sd === "BUY" ? "pos" : "neg"}">${sd}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`;
+                        })
+                        .join("")}</tbody></table>`;
+            }
+            function fA(D, f) {
+                const rw = !f || f === "A" ? D.R : D.R.filter(r => r.p === f);
+                document.getElementById("at").innerHTML =
+                    `<table><thead><tr><th>ts</th><th>prod</th><th>bid1</th><th>bv1</th><th>ask1</th><th>av1</th><th>mid</th><th>pnl</th></tr></thead><tbody>${rw
+                        .slice(-300)
+                        .map(
+                            r =>
+                                `<tr><td>${r.ts}</td><td>${r.p}</td><td style="color:#448aff">${r.b1 || ""}</td><td>${r.bv1 || ""}</td><td style="color:#ff5252">${r.a1 || ""}</td><td>${r.av1 || ""}</td><td>${r.mid}</td><td class="${r.pnl >= 0 ? "pos" : "neg"}">${r.pnl.toFixed(1)}</td></tr>`,
+                        )
+                        .join("")}</tbody></table>`;
+            }
 
-// ═══════════════════════════════════════════════════════
-//  PAGE 3: MARKET DATA (raw round data)
-// ═══════════════════════════════════════════════════════
-let mktData={prices:[],trades:[],products:[]};
-let mktCharts={};
+            // ═══════════════════════════════════════════════════════
+            //  PAGE 3: MARKET DATA (raw round data)
+            // ═══════════════════════════════════════════════════════
+            let mktData = { prices: [], trades: [], products: [] };
+            let mktCharts = {};
 
-function renderMktPage(){
-const el=document.getElementById('pageMkt');
-el.innerHTML=`<div style="margin-bottom:16px">
+            function renderMktPage() {
+                const el = document.getElementById("pageMkt");
+                el.innerHTML = `<div style="margin-bottom:16px">
 <div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Round 0 — upload data files</div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:600px">
 <label class="upload-btn" style="padding:8px 12px;font-size:10px" id="mktUp0">
@@ -398,318 +1634,1360 @@ el.innerHTML=`<div style="margin-bottom:16px">
 </div>
 <div id="mktDash"></div>`;
 
-for(let i=0;i<4;i++){
-const fi=document.getElementById('mktF'+i);
-const lb=document.getElementById('mktUp'+i);
-fi.addEventListener('change',e=>{if(e.target.files[0]){loadMktSlot(e.target.files[0],e.target.dataset.slot,i);e.target.value=""}});
-lb.addEventListener('dragover',e=>{e.preventDefault();lb.style.borderColor='var(--cyan)'});
-lb.addEventListener('dragleave',()=>{lb.style.borderColor=''});
-lb.addEventListener('drop',e=>{e.preventDefault();lb.style.borderColor='';
-if(e.dataTransfer.files[0])loadMktSlot(e.dataTransfer.files[0],fi.dataset.slot,i)})}}
+                for (let i = 0; i < 4; i++) {
+                    const fi = document.getElementById("mktF" + i);
+                    const lb = document.getElementById("mktUp" + i);
+                    fi.addEventListener("change", e => {
+                        if (e.target.files[0]) {
+                            loadMktSlot(e.target.files[0], e.target.dataset.slot, i);
+                            e.target.value = "";
+                        }
+                    });
+                    lb.addEventListener("dragover", e => {
+                        e.preventDefault();
+                        lb.style.borderColor = "var(--cyan)";
+                    });
+                    lb.addEventListener("dragleave", () => {
+                        lb.style.borderColor = "";
+                    });
+                    lb.addEventListener("drop", e => {
+                        e.preventDefault();
+                        lb.style.borderColor = "";
+                        if (e.dataTransfer.files[0]) loadMktSlot(e.dataTransfer.files[0], fi.dataset.slot, i);
+                    });
+                }
+            }
 
-function loadMktSlot(f,slot,idx){
-const r=new FileReader();r.onload=e=>{
-const t=e.target.result,lines=t.trim().split('\n'),hdr=lines[0];
+            function loadMktSlot(f, slot, idx) {
+                const r = new FileReader();
+                r.onload = e => {
+                    const t = e.target.result,
+                        lines = t.trim().split("\n"),
+                        hdr = lines[0];
 
-// Clear previous data for this slot
-if(slot==='p1')mktData.prices=mktData.prices.filter(r=>r.day!==-1);
-if(slot==='p2')mktData.prices=mktData.prices.filter(r=>r.day!==-2);
-if(slot==='t1')mktData.trades=mktData.trades.filter(t=>!t._slot||t._slot!=='t1');
-if(slot==='t2')mktData.trades=mktData.trades.filter(t=>!t._slot||t._slot!=='t2');
+                    // Clear previous data for this slot
+                    if (slot === "p1") mktData.prices = mktData.prices.filter(r => r.day !== -1);
+                    if (slot === "p2") mktData.prices = mktData.prices.filter(r => r.day !== -2);
+                    if (slot === "t1") mktData.trades = mktData.trades.filter(t => !t._slot || t._slot !== "t1");
+                    if (slot === "t2") mktData.trades = mktData.trades.filter(t => !t._slot || t._slot !== "t2");
 
-if(hdr.includes('bid_price')){
-for(let i=1;i<lines.length;i++){const c=lines[i].split(';');if(c.length<16)continue;
-mktData.prices.push({day:+c[0],ts:+c[1],p:c[2].trim(),b1:si(c[3]),bv1:si(c[4]),b2:si(c[5]),bv2:si(c[6]),
-a1:si(c[9]),av1:si(c[10]),a2:si(c[11]),av2:si(c[12]),mid:sf(c[15])})}
-}else if(hdr.includes('buyer')||hdr.includes('seller')){
-for(let i=1;i<lines.length;i++){const c=lines[i].split(';');if(c.length<7)continue;
-mktData.trades.push({ts:+c[0],buyer:c[1]||'',seller:c[2]||'',sym:c[3].trim(),px:parseFloat(c[5]),q:+c[6],_slot:slot})}
-}
+                    if (hdr.includes("bid_price")) {
+                        for (let i = 1; i < lines.length; i++) {
+                            const c = lines[i].split(";");
+                            if (c.length < 16) continue;
+                            mktData.prices.push({
+                                day: +c[0],
+                                ts: +c[1],
+                                p: c[2].trim(),
+                                b1: si(c[3]),
+                                bv1: si(c[4]),
+                                b2: si(c[5]),
+                                bv2: si(c[6]),
+                                a1: si(c[9]),
+                                av1: si(c[10]),
+                                a2: si(c[11]),
+                                av2: si(c[12]),
+                                mid: sf(c[15]),
+                            });
+                        }
+                    } else if (hdr.includes("buyer") || hdr.includes("seller")) {
+                        for (let i = 1; i < lines.length; i++) {
+                            const c = lines[i].split(";");
+                            if (c.length < 7) continue;
+                            mktData.trades.push({
+                                ts: +c[0],
+                                buyer: c[1] || "",
+                                seller: c[2] || "",
+                                sym: c[3].trim(),
+                                px: parseFloat(c[5]),
+                                q: +c[6],
+                                _slot: slot,
+                            });
+                        }
+                    }
 
-// Update label
-document.getElementById('mktL'+idx).textContent=f.name+' ✓';
-document.getElementById('mktUp'+idx).style.borderColor='var(--green)';
-document.getElementById('mktUp'+idx).style.color='var(--green)';
+                    // Update label
+                    document.getElementById("mktL" + idx).textContent = f.name + " ✓";
+                    document.getElementById("mktUp" + idx).style.borderColor = "var(--green)";
+                    document.getElementById("mktUp" + idx).style.color = "var(--green)";
 
-mktData.products=[...new Set(mktData.prices.map(r=>r.p))].sort();
-document.getElementById('mktStatus').textContent=mktData.prices.length+' price rows, '+mktData.trades.length+' trades, '+mktData.products.length+' products';
-renderMktDash()};r.readAsText(f)}
+                    mktData.products = [...new Set(mktData.prices.map(r => r.p))].sort();
+                    document.getElementById("mktStatus").textContent =
+                        mktData.prices.length +
+                        " price rows, " +
+                        mktData.trades.length +
+                        " trades, " +
+                        mktData.products.length +
+                        " products";
+                    renderMktDash();
+                };
+                r.readAsText(f);
+            }
 
-function renderMktDash(){
-Object.values(mktCharts).forEach(c=>c&&c.destroy&&c.destroy());mktCharts={};
-const el=document.getElementById('mktDash');if(!mktData.products.length){el.innerHTML='';return}
-const pr=mktData.products;
-const days=[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b);
+            function renderMktDash() {
+                Object.values(mktCharts).forEach(c => c && c.destroy && c.destroy());
+                mktCharts = {};
+                const el = document.getElementById("mktDash");
+                if (!mktData.products.length) {
+                    el.innerHTML = "";
+                    return;
+                }
+                const pr = mktData.products;
+                const days = [...new Set(mktData.prices.map(r => r.day))].sort((a, b) => a - b);
 
-let h=`<div class="metrics">
-<div class="m-card"><div class="label">Products</div><div class="val">${pr.join(', ')}</div></div>
-<div class="m-card"><div class="label">Days</div><div class="val">${days.map(d=>'day '+d).join(', ')}</div></div>
+                let h = `<div class="metrics">
+<div class="m-card"><div class="label">Products</div><div class="val">${pr.join(", ")}</div></div>
+<div class="m-card"><div class="label">Days</div><div class="val">${days.map(d => "day " + d).join(", ")}</div></div>
 <div class="m-card"><div class="label">Price rows</div><div class="val">${mktData.prices.length.toLocaleString()}</div></div>
 <div class="m-card"><div class="label">Trades</div><div class="val">${mktData.trades.length.toLocaleString()}</div></div>
 </div>`;
 
-// ── STATISTICAL SUMMARY ──────────────────────────────
-h+=`<div class="panel"><div class="panel-header"><h3>Asset statistics</h3></div><div class="panel-body">
+                // ── STATISTICAL SUMMARY ──────────────────────────────
+                h += `<div class="panel"><div class="panel-header"><h3>Asset statistics</h3></div><div class="panel-body">
 <table class="cmp-tbl"><thead><tr>
-<th style="text-align:left">Metric</th>${pr.map(p=>'<th>'+p+'</th>').join('')}
+<th style="text-align:left">Metric</th>${pr.map(p => "<th>" + p + "</th>").join("")}
 </tr></thead><tbody id="statBody"></tbody></table></div></div>`;
 
-// Autocorrelation chart
-h+=`<div class="panel"><div class="panel-header"><h3>Return autocorrelation</h3></div>
+                // Autocorrelation chart
+                h += `<div class="panel"><div class="panel-header"><h3>Return autocorrelation</h3></div>
 <div class="panel-body"><div class="cw tall"><canvas id="mktAcf"></canvas></div>
 <div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;margin-top:4px">Negative lag-1 = mean-reverting | Positive = trending | Near zero = random walk | *** = significant</div></div></div>`;
 
-// Return distribution
-h+=`<div class="panel"><div class="panel-header"><h3>Return distribution</h3></div>
+                // Return distribution
+                h += `<div class="panel"><div class="panel-header"><h3>Return distribution</h3></div>
 <div class="panel-body"><div class="cw tall"><canvas id="mktRetDist"></canvas></div></div></div>`;
 
-// Volume profile
-h+=`<div class="panel"><div class="panel-header"><h3>Trade size distribution</h3></div>
+                // Volume profile
+                h += `<div class="panel"><div class="panel-header"><h3>Trade size distribution</h3></div>
 <div class="panel-body"><div class="cw"><canvas id="mktTradeSz"></canvas></div></div></div>`;
 
-// Day selector tabs
-h+=`<div class="tabs" style="margin-bottom:12px" id="mktDayTabs">
+                // Day selector tabs
+                h += `<div class="tabs" style="margin-bottom:12px" id="mktDayTabs">
 <button class="on" onclick="switchMktDay('all')">All days</button>`;
-days.forEach(d=>{h+=`<button onclick="switchMktDay(${d})">Day ${d}</button>`});
-h+=`</div>`;
+                days.forEach(d => {
+                    h += `<button onclick="switchMktDay(${d})">Day ${d}</button>`;
+                });
+                h += `</div>`;
 
-// Per day per product charts
-h+=`<div id="mktChartArea"></div>`;
+                // Per day per product charts
+                h += `<div id="mktChartArea"></div>`;
 
-// Trade volume by product
-h+=`<div class="panel"><div class="panel-header"><h3>Trade volume by product</h3></div>
+                // Trade volume by product
+                h += `<div class="panel"><div class="panel-header"><h3>Trade volume by product</h3></div>
 <div class="panel-body"><div class="cw"><canvas id="mktVol"></canvas></div></div></div>`;
 
-// Trades table
-h+=`<div class="panel"><div class="panel-header"><h3>Market trades</h3></div><div class="panel-body">
+                // Trades table
+                h += `<div class="panel"><div class="panel-header"><h3>Market trades</h3></div><div class="panel-body">
 <div style="margin-bottom:6px;display:flex;gap:6px">
-<select id="mktTf"><option value="A">All products</option>${pr.map(p=>'<option>'+p+'</option>').join('')}</select>
-<select id="mktDf"><option value="A">All days</option>${days.map(d=>'<option value="'+d+'">Day '+d+'</option>').join('')}</select>
+<select id="mktTf"><option value="A">All products</option>${pr.map(p => "<option>" + p + "</option>").join("")}</select>
+<select id="mktDf"><option value="A">All days</option>${days.map(d => '<option value="' + d + '">Day ' + d + "</option>").join("")}</select>
 </div>
 <div class="tw" id="mktTbl"></div></div></div>`;
 
-el.innerHTML=h;
-mktData._curDay='all';
-drawMktDay('all');
-drawMktVol(pr);
-computeStats(pr,days);
-drawAcf(pr);
-drawRetDist(pr);
-drawTradeSizes(pr);
-fillMktTrades();
-document.getElementById('mktTf').onchange=()=>fillMktTrades();
-document.getElementById('mktDf').onchange=()=>fillMktTrades()}
+                el.innerHTML = h;
+                mktData._curDay = "all";
+                drawMktDay("all");
+                drawMktVol(pr);
+                computeStats(pr, days);
+                drawAcf(pr);
+                drawRetDist(pr);
+                drawTradeSizes(pr);
+                fillMktTrades();
+                document.getElementById("mktTf").onchange = () => fillMktTrades();
+                document.getElementById("mktDf").onchange = () => fillMktTrades();
+            }
 
-function switchMktDay(day){
-mktData._curDay=day;
-document.querySelectorAll('#mktDayTabs button').forEach(b=>b.className=b.textContent===(day==='all'?'All days':'Day '+day)?'on':'');
-drawMktDay(day)}
+            function switchMktDay(day) {
+                mktData._curDay = day;
+                document
+                    .querySelectorAll("#mktDayTabs button")
+                    .forEach(
+                        b => (b.className = b.textContent === (day === "all" ? "All days" : "Day " + day) ? "on" : ""),
+                    );
+                drawMktDay(day);
+            }
 
-function drawMktDay(day){
-Object.keys(mktCharts).forEach(k=>{if(k.startsWith('ob_')||k.startsWith('sp_')){mktCharts[k].destroy();delete mktCharts[k]}});
-const pr=mktData.products;
-const area=document.getElementById('mktChartArea');
-const days=day==='all'?[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b):[day];
-let h='';
+            function drawMktDay(day) {
+                Object.keys(mktCharts).forEach(k => {
+                    if (k.startsWith("ob_") || k.startsWith("sp_")) {
+                        mktCharts[k].destroy();
+                        delete mktCharts[k];
+                    }
+                });
+                const pr = mktData.products;
+                const area = document.getElementById("mktChartArea");
+                const days = day === "all" ? [...new Set(mktData.prices.map(r => r.day))].sort((a, b) => a - b) : [day];
+                let h = "";
 
-days.forEach(d=>{
-h+=`<div style="margin-bottom:4px;font-size:10px;color:var(--amber);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;padding:8px 0 4px">Day ${d}</div>`;
-pr.forEach(p=>{
-const uid=d+'_'+p;
-h+=`<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — price + trades</h3></div>
+                days.forEach(d => {
+                    h += `<div style="margin-bottom:4px;font-size:10px;color:var(--amber);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;padding:8px 0 4px">Day ${d}</div>`;
+                    pr.forEach(p => {
+                        const uid = d + "_" + p;
+                        h += `<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — price + trades</h3></div>
 <div class="panel-body"><div class="cw tall"><canvas id="mktOb_${uid}"></canvas></div>
 <div class="zh">scroll zoom | drag pan | dblclick reset</div></div></div>`;
-h+=`<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — spread</h3></div>
+                        h += `<div class="panel"><div class="panel-header"><h3>${p} — day ${d} — spread</h3></div>
 <div class="panel-body"><div class="cw"><canvas id="mktSp_${uid}"></canvas></div></div></div>`;
-})});
-area.innerHTML=h;
+                    });
+                });
+                area.innerHTML = h;
 
-days.forEach(d=>{pr.forEach(p=>{
-const uid=d+'_'+p;
-drawMktOb(p,d,uid);
-drawMktSpread(p,d,uid)})})}
+                days.forEach(d => {
+                    pr.forEach(p => {
+                        const uid = d + "_" + p;
+                        drawMktOb(p, d, uid);
+                        drawMktSpread(p, d, uid);
+                    });
+                });
+            }
 
-function drawMktOb(p,day,uid){
-const rows=mktData.prices.filter(r=>r.p===p&&r.day===day);
-const trades=mktData.trades.filter(t=>t.sym===p);
-// Match trades to day by timestamp range
-const tsMin=rows.length?Math.min(...rows.map(r=>r.ts)):0;
-const tsMax=rows.length?Math.max(...rows.map(r=>r.ts)):Infinity;
-const dayTrades=trades.filter(t=>t.ts>=tsMin&&t.ts<=tsMax);
+            function drawMktOb(p, day, uid) {
+                const rows = mktData.prices.filter(r => r.p === p && r.day === day);
+                const trades = mktData.trades.filter(t => t.sym === p);
+                // Match trades to day by timestamp range
+                const tsMin = rows.length ? Math.min(...rows.map(r => r.ts)) : 0;
+                const tsMax = rows.length ? Math.max(...rows.map(r => r.ts)) : Infinity;
+                const dayTrades = trades.filter(t => t.ts >= tsMin && t.ts <= tsMax);
 
-const ds=[
-{label:'mid',data:rows.map(r=>({x:r.ts,y:r.mid})),borderColor:'#8a9bb8',borderWidth:1,pointRadius:0,borderDash:[3,3]},
-{label:'bid1',data:rows.filter(r=>r.b1).map(r=>({x:r.ts,y:r.b1})),borderColor:'#448aff',borderWidth:.8,pointRadius:0},
-{label:'ask1',data:rows.filter(r=>r.a1).map(r=>({x:r.ts,y:r.a1})),borderColor:'#ff5252',borderWidth:.8,pointRadius:0},
-{label:'bid wall',data:rows.filter(r=>r.b2).map(r=>({x:r.ts,y:r.b2})),borderColor:'rgba(68,138,255,.6)',borderWidth:1.2,pointRadius:0,borderDash:[4,3]},
-{label:'ask wall',data:rows.filter(r=>r.a2).map(r=>({x:r.ts,y:r.a2})),borderColor:'rgba(255,82,82,.6)',borderWidth:1.2,pointRadius:0,borderDash:[4,3]}];
+                const ds = [
+                    {
+                        label: "mid",
+                        data: rows.map(r => ({ x: r.ts, y: r.mid })),
+                        borderColor: "#8a9bb8",
+                        borderWidth: 1,
+                        pointRadius: 0,
+                        borderDash: [3, 3],
+                    },
+                    {
+                        label: "bid1",
+                        data: rows.filter(r => r.b1).map(r => ({ x: r.ts, y: r.b1 })),
+                        borderColor: "#448aff",
+                        borderWidth: 0.8,
+                        pointRadius: 0,
+                    },
+                    {
+                        label: "ask1",
+                        data: rows.filter(r => r.a1).map(r => ({ x: r.ts, y: r.a1 })),
+                        borderColor: "#ff5252",
+                        borderWidth: 0.8,
+                        pointRadius: 0,
+                    },
+                    {
+                        label: "bid wall",
+                        data: rows.filter(r => r.b2).map(r => ({ x: r.ts, y: r.b2 })),
+                        borderColor: "rgba(68,138,255,.6)",
+                        borderWidth: 1.2,
+                        pointRadius: 0,
+                        borderDash: [4, 3],
+                    },
+                    {
+                        label: "ask wall",
+                        data: rows.filter(r => r.a2).map(r => ({ x: r.ts, y: r.a2 })),
+                        borderColor: "rgba(255,82,82,.6)",
+                        borderWidth: 1.2,
+                        pointRadius: 0,
+                        borderDash: [4, 3],
+                    },
+                ];
 
-if(dayTrades.length){
-const buys=dayTrades.filter(t=>!t.buyer&&t.seller);
-const sells=dayTrades.filter(t=>t.buyer&&!t.seller);
-const neutral=dayTrades.filter(t=>!t.buyer&&!t.seller);
-if(buys.length)ds.push({label:'sell trades',data:buys.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:3,pointBackgroundColor:'rgba(255,82,82,.5)',showLine:false});
-if(sells.length)ds.push({label:'buy trades',data:sells.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:3,pointBackgroundColor:'rgba(0,230,118,.5)',showLine:false});
-if(neutral.length)ds.push({label:'trades',data:neutral.map(t=>({x:t.ts,y:t.px})),borderWidth:0,pointRadius:2,pointBackgroundColor:'rgba(255,215,64,.4)',showLine:false})}
+                if (dayTrades.length) {
+                    const buys = dayTrades.filter(t => !t.buyer && t.seller);
+                    const sells = dayTrades.filter(t => t.buyer && !t.seller);
+                    const neutral = dayTrades.filter(t => !t.buyer && !t.seller);
+                    if (buys.length)
+                        ds.push({
+                            label: "sell trades",
+                            data: buys.map(t => ({ x: t.ts, y: t.px })),
+                            borderWidth: 0,
+                            pointRadius: 3,
+                            pointBackgroundColor: "rgba(255,82,82,.5)",
+                            showLine: false,
+                        });
+                    if (sells.length)
+                        ds.push({
+                            label: "buy trades",
+                            data: sells.map(t => ({ x: t.ts, y: t.px })),
+                            borderWidth: 0,
+                            pointRadius: 3,
+                            pointBackgroundColor: "rgba(0,230,118,.5)",
+                            showLine: false,
+                        });
+                    if (neutral.length)
+                        ds.push({
+                            label: "trades",
+                            data: neutral.map(t => ({ x: t.ts, y: t.px })),
+                            borderWidth: 0,
+                            pointRadius: 2,
+                            pointBackgroundColor: "rgba(255,215,64,.4)",
+                            showLine: false,
+                        });
+                }
 
-mktCharts['ob_'+uid]=new Chart(document.getElementById('mktOb_'+uid),{type:'line',data:{datasets:ds},options:bo(true)});addDblReset(mktCharts['ob_'+uid])}
+                mktCharts["ob_" + uid] = new Chart(document.getElementById("mktOb_" + uid), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(mktCharts["ob_" + uid]);
+            }
 
-function drawMktSpread(p,day,uid){
-const rows=mktData.prices.filter(r=>r.p===p&&r.day===day&&r.a1&&r.b1);
-const sp=rows.map(r=>r.a1-r.b1);if(!sp.length)return;
-const bn={};sp.forEach(s=>bn[s]=(bn[s]||0)+1);const lb=[],vl=[];
-for(let i=Math.min(...sp);i<=Math.max(...sp);i++){lb.push(i);vl.push(bn[i]||0)}
-const c=CC.g(p);
-mktCharts['sp_'+uid]=new Chart(document.getElementById('mktSp_'+uid),{type:'bar',data:{labels:lb,datasets:[{data:vl,backgroundColor:c+'77',borderRadius:3}]},
-options:{...bo(false),plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#556b8a',font:{size:9}},grid:{display:false}},y:{ticks:{color:'#556b8a',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+            function drawMktSpread(p, day, uid) {
+                const rows = mktData.prices.filter(r => r.p === p && r.day === day && r.a1 && r.b1);
+                const sp = rows.map(r => r.a1 - r.b1);
+                if (!sp.length) return;
+                const bn = {};
+                sp.forEach(s => (bn[s] = (bn[s] || 0) + 1));
+                const lb = [],
+                    vl = [];
+                for (let i = Math.min(...sp); i <= Math.max(...sp); i++) {
+                    lb.push(i);
+                    vl.push(bn[i] || 0);
+                }
+                const c = CC.g(p);
+                mktCharts["sp_" + uid] = new Chart(document.getElementById("mktSp_" + uid), {
+                    type: "bar",
+                    data: { labels: lb, datasets: [{ data: vl, backgroundColor: c + "77", borderRadius: 3 }] },
+                    options: {
+                        ...bo(false),
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { ticks: { color: "#556b8a", font: { size: 9 } }, grid: { display: false } },
+                            y: {
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
 
-function drawMktVol(pr){
-const days=[...new Set(mktData.prices.map(r=>r.day))].sort((a,b)=>a-b);
-const datasets=days.map((d,i)=>({
-label:'Day '+d,
-data:pr.map(p=>mktData.trades.filter(t=>t.sym===p&&(()=>{const rows=mktData.prices.filter(r=>r.p===p&&r.day===d);if(!rows.length)return false;const mn=Math.min(...rows.map(r=>r.ts)),mx=Math.max(...rows.map(r=>r.ts));return t.ts>=mn&&t.ts<=mx})()).reduce((a,t)=>a+t.q,0)),
-backgroundColor:clrs[i%clrs.length]+'88',borderRadius:4}));
-mktCharts.vol=new Chart(document.getElementById('mktVol'),{type:'bar',data:{labels:pr,datasets},
-options:{...bo(false),plugins:{legend:{labels:{color:'#8a9bb8',font:{size:9,family:'JetBrains Mono'}}}},scales:{x:{ticks:{color:'#556b8a',font:{size:9}},grid:{display:false}},y:{title:{display:true,text:'Volume',color:'#556b8a'},ticks:{color:'#556b8a',font:{size:9}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+            function drawMktVol(pr) {
+                const days = [...new Set(mktData.prices.map(r => r.day))].sort((a, b) => a - b);
+                const datasets = days.map((d, i) => ({
+                    label: "Day " + d,
+                    data: pr.map(p =>
+                        mktData.trades
+                            .filter(
+                                t =>
+                                    t.sym === p &&
+                                    (() => {
+                                        const rows = mktData.prices.filter(r => r.p === p && r.day === d);
+                                        if (!rows.length) return false;
+                                        const mn = Math.min(...rows.map(r => r.ts)),
+                                            mx = Math.max(...rows.map(r => r.ts));
+                                        return t.ts >= mn && t.ts <= mx;
+                                    })(),
+                            )
+                            .reduce((a, t) => a + t.q, 0),
+                    ),
+                    backgroundColor: clrs[i % clrs.length] + "88",
+                    borderRadius: 4,
+                }));
+                mktCharts.vol = new Chart(document.getElementById("mktVol"), {
+                    type: "bar",
+                    data: { labels: pr, datasets },
+                    options: {
+                        ...bo(false),
+                        plugins: {
+                            legend: { labels: { color: "#8a9bb8", font: { size: 9, family: "JetBrains Mono" } } },
+                        },
+                        scales: {
+                            x: { ticks: { color: "#556b8a", font: { size: 9 } }, grid: { display: false } },
+                            y: {
+                                title: { display: true, text: "Volume", color: "#556b8a" },
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
 
-function fillMktTrades(){
-const pf=document.getElementById('mktTf').value;
-const df=document.getElementById('mktDf').value;
-let sh=mktData.trades;
-if(pf&&pf!=='A')sh=sh.filter(t=>t.sym===pf);
-if(df&&df!=='A'){const day=+df;const rows=mktData.prices.filter(r=>r.day===day);
-if(rows.length){const mn=Math.min(...rows.map(r=>r.ts)),mx=Math.max(...rows.map(r=>r.ts));sh=sh.filter(t=>t.ts>=mn&&t.ts<=mx)}}
-document.getElementById('mktTbl').innerHTML=`<table><thead><tr><th>ts</th><th>buyer</th><th>seller</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh.slice(-500).map(t=>
-`<tr><td>${t.ts}</td><td>${t.buyer||'—'}</td><td>${t.seller||'—'}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`).join('')}</tbody></table>`}
+            function fillMktTrades() {
+                const pf = document.getElementById("mktTf").value;
+                const df = document.getElementById("mktDf").value;
+                let sh = mktData.trades;
+                if (pf && pf !== "A") sh = sh.filter(t => t.sym === pf);
+                if (df && df !== "A") {
+                    const day = +df;
+                    const rows = mktData.prices.filter(r => r.day === day);
+                    if (rows.length) {
+                        const mn = Math.min(...rows.map(r => r.ts)),
+                            mx = Math.max(...rows.map(r => r.ts));
+                        sh = sh.filter(t => t.ts >= mn && t.ts <= mx);
+                    }
+                }
+                document.getElementById("mktTbl").innerHTML =
+                    `<table><thead><tr><th>ts</th><th>buyer</th><th>seller</th><th>product</th><th>price</th><th>qty</th></tr></thead><tbody>${sh
+                        .slice(-500)
+                        .map(
+                            t =>
+                                `<tr><td>${t.ts}</td><td>${t.buyer || "—"}</td><td>${t.seller || "—"}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td></tr>`,
+                        )
+                        .join("")}</tbody></table>`;
+            }
 
-// ═══════════════════════════════════════════════════════
-//  STATISTICAL ENGINE
-// ═══════════════════════════════════════════════════════
-function getMids(p){return mktData.prices.filter(r=>r.p===p).sort((a,b)=>a.ts-b.ts).map(r=>r.mid)}
-function getReturns(mids){const r=[];for(let i=1;i<mids.length;i++)r.push(mids[i]-mids[i-1]);return r}
-function mean(a){return a.length?a.reduce((s,v)=>s+v,0)/a.length:0}
-function std(a){const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)}
-function acf(a,lag){const n=a.length,m=mean(a),v=std(a)**2;if(v===0||lag>=n)return 0;
-let s=0;for(let i=0;i<n-lag;i++)s+=(a[i]-m)*(a[i+lag]-m);return s/(n*v)}
-function percentile(a,p){const s=[...a].sort((x,y)=>x-y);const i=Math.floor(s.length*p/100);return s[Math.min(i,s.length-1)]}
-function skewness(a){const m=mean(a),s=std(a);if(s===0)return 0;return a.reduce((acc,v)=>acc+((v-m)/s)**3,0)/a.length}
-function kurtosis(a){const m=mean(a),s=std(a);if(s===0)return 0;return a.reduce((acc,v)=>acc+((v-m)/s)**4,0)/a.length-3}
+            // ═══════════════════════════════════════════════════════
+            //  STATISTICAL ENGINE
+            // ═══════════════════════════════════════════════════════
+            function getMids(p) {
+                return mktData.prices
+                    .filter(r => r.p === p)
+                    .sort((a, b) => a.ts - b.ts)
+                    .map(r => r.mid);
+            }
+            function getReturns(mids) {
+                const r = [];
+                for (let i = 1; i < mids.length; i++) r.push(mids[i] - mids[i - 1]);
+                return r;
+            }
+            function mean(a) {
+                return a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
+            }
+            function std(a) {
+                const m = mean(a);
+                return Math.sqrt(a.reduce((s, v) => s + (v - m) ** 2, 0) / a.length);
+            }
+            function acf(a, lag) {
+                const n = a.length,
+                    m = mean(a),
+                    v = std(a) ** 2;
+                if (v === 0 || lag >= n) return 0;
+                let s = 0;
+                for (let i = 0; i < n - lag; i++) s += (a[i] - m) * (a[i + lag] - m);
+                return s / (n * v);
+            }
+            function percentile(a, p) {
+                const s = [...a].sort((x, y) => x - y);
+                const i = Math.floor((s.length * p) / 100);
+                return s[Math.min(i, s.length - 1)];
+            }
+            function skewness(a) {
+                const m = mean(a),
+                    s = std(a);
+                if (s === 0) return 0;
+                return a.reduce((acc, v) => acc + ((v - m) / s) ** 3, 0) / a.length;
+            }
+            function kurtosis(a) {
+                const m = mean(a),
+                    s = std(a);
+                if (s === 0) return 0;
+                return a.reduce((acc, v) => acc + ((v - m) / s) ** 4, 0) / a.length - 3;
+            }
 
-function computeStats(pr,days){
-const body=document.getElementById('statBody');if(!body)return;
-const stats={};
-pr.forEach(p=>{
-const mids=getMids(p);const rets=getReturns(mids);
-const rows=mktData.prices.filter(r=>r.p===p);
-const spreads=rows.filter(r=>r.a1&&r.b1).map(r=>r.a1-r.b1);
-const trades=mktData.trades.filter(t=>t.sym===p);
-const wallMids=rows.filter(r=>r.b2&&r.a2).map(r=>(r.b2+r.a2)/2);
-const acf1=rets.length>1?acf(rets,1):0;
-const acf2=rets.length>2?acf(rets,2):0;
-const conf=rets.length>0?1.96/Math.sqrt(rets.length):1;
+            function computeStats(pr, days) {
+                const body = document.getElementById("statBody");
+                if (!body) return;
+                const stats = {};
+                pr.forEach(p => {
+                    const mids = getMids(p);
+                    const rets = getReturns(mids);
+                    const rows = mktData.prices.filter(r => r.p === p);
+                    const spreads = rows.filter(r => r.a1 && r.b1).map(r => r.a1 - r.b1);
+                    const trades = mktData.trades.filter(t => t.sym === p);
+                    const wallMids = rows.filter(r => r.b2 && r.a2).map(r => (r.b2 + r.a2) / 2);
+                    const acf1 = rets.length > 1 ? acf(rets, 1) : 0;
+                    const acf2 = rets.length > 2 ? acf(rets, 2) : 0;
+                    const conf = rets.length > 0 ? 1.96 / Math.sqrt(rets.length) : 1;
 
-stats[p]={
-mid_min:Math.min(...mids),mid_max:Math.max(...mids),mid_mean:mean(mids),
-ret_mean:mean(rets),ret_std:std(rets),ret_absavg:mean(rets.map(Math.abs)),
-ret_skew:skewness(rets),ret_kurt:kurtosis(rets),
-ret_min:rets.length?Math.min(...rets):0,ret_max:rets.length?Math.max(...rets):0,
-sp_mean:mean(spreads),sp_min:spreads.length?Math.min(...spreads):0,sp_max:spreads.length?Math.max(...spreads):0,
-sp_mode:(()=>{const bn={};spreads.forEach(s=>bn[s]=(bn[s]||0)+1);let mk=0,mv=0;Object.entries(bn).forEach(([k,v])=>{if(v>mv){mv=v;mk=+k}});return mk})(),
-trade_count:trades.length,trade_vol:trades.reduce((a,t)=>a+t.q,0),
-trade_avg_size:trades.length?trades.reduce((a,t)=>a+t.q,0)/trades.length:0,
-trade_avg_price:trades.length?mean(trades.map(t=>t.px)):0,
-acf1,acf2,conf,
-classification:acf1<-0.1?'MEAN-REVERTING':acf1>0.1?'TRENDING':'RANDOM WALK',
-pegged:std(mids)<1?'YES':'NO',
-ticks:mids.length,
-p5:percentile(rets,5),p95:percentile(rets,95),
-}});
+                    stats[p] = {
+                        mid_min: Math.min(...mids),
+                        mid_max: Math.max(...mids),
+                        mid_mean: mean(mids),
+                        ret_mean: mean(rets),
+                        ret_std: std(rets),
+                        ret_absavg: mean(rets.map(Math.abs)),
+                        ret_skew: skewness(rets),
+                        ret_kurt: kurtosis(rets),
+                        ret_min: rets.length ? Math.min(...rets) : 0,
+                        ret_max: rets.length ? Math.max(...rets) : 0,
+                        sp_mean: mean(spreads),
+                        sp_min: spreads.length ? Math.min(...spreads) : 0,
+                        sp_max: spreads.length ? Math.max(...spreads) : 0,
+                        sp_mode: (() => {
+                            const bn = {};
+                            spreads.forEach(s => (bn[s] = (bn[s] || 0) + 1));
+                            let mk = 0,
+                                mv = 0;
+                            Object.entries(bn).forEach(([k, v]) => {
+                                if (v > mv) {
+                                    mv = v;
+                                    mk = +k;
+                                }
+                            });
+                            return mk;
+                        })(),
+                        trade_count: trades.length,
+                        trade_vol: trades.reduce((a, t) => a + t.q, 0),
+                        trade_avg_size: trades.length ? trades.reduce((a, t) => a + t.q, 0) / trades.length : 0,
+                        trade_avg_price: trades.length ? mean(trades.map(t => t.px)) : 0,
+                        acf1,
+                        acf2,
+                        conf,
+                        classification: acf1 < -0.1 ? "MEAN-REVERTING" : acf1 > 0.1 ? "TRENDING" : "RANDOM WALK",
+                        pegged: std(mids) < 1 ? "YES" : "NO",
+                        ticks: mids.length,
+                        p5: percentile(rets, 5),
+                        p95: percentile(rets, 95),
+                    };
+                });
 
-const rows=[
-['Classification',...pr.map(p=>`<span style="color:${stats[p].classification==='MEAN-REVERTING'?'var(--green)':stats[p].classification==='TRENDING'?'var(--amber)':'var(--t2)'}">${stats[p].classification}</span>`)],
-['Pegged',...pr.map(p=>stats[p].pegged==='YES'?'<span class="pos">YES</span>':'NO')],
-['',''],
-['Price range',...pr.map(p=>`${Math.round(stats[p].mid_min)} — ${Math.round(stats[p].mid_max)}`)],
-['Price mean',...pr.map(p=>stats[p].mid_mean.toFixed(1))],
-['Ticks',...pr.map(p=>stats[p].ticks.toLocaleString())],
-['',''],
-['Avg spread',...pr.map(p=>stats[p].sp_mean.toFixed(1))],
-['Spread range',...pr.map(p=>`${stats[p].sp_min} — ${stats[p].sp_max}`)],
-['Spread mode',...pr.map(p=>stats[p].sp_mode)],
-['',''],
-['Return mean',...pr.map(p=>stats[p].ret_mean.toFixed(4))],
-['Return std (σ)',...pr.map(p=>stats[p].ret_std.toFixed(4))],
-['Avg |return|',...pr.map(p=>stats[p].ret_absavg.toFixed(4))],
-['Return min',...pr.map(p=>stats[p].ret_min.toFixed(1))],
-['Return max',...pr.map(p=>stats[p].ret_max.toFixed(1))],
-['Return 5th %ile',...pr.map(p=>stats[p].p5.toFixed(2))],
-['Return 95th %ile',...pr.map(p=>stats[p].p95.toFixed(2))],
-['Skewness',...pr.map(p=>stats[p].ret_skew.toFixed(3))],
-['Excess kurtosis',...pr.map(p=>stats[p].ret_kurt.toFixed(3))],
-['',''],
-['Autocorr lag-1',...pr.map(p=>{const v=stats[p].acf1;const sig=Math.abs(v)>stats[p].conf;return`<span style="color:${sig?'var(--cyan)':'var(--t2)'}${sig?';font-weight:600':''}">${v.toFixed(4)}${sig?' ***':''}</span>`})],
-['Autocorr lag-2',...pr.map(p=>stats[p].acf2.toFixed(4))],
-['95% conf bound',...pr.map(p=>'±'+stats[p].conf.toFixed(4))],
-['',''],
-['Trade count',...pr.map(p=>stats[p].trade_count.toLocaleString())],
-['Total volume',...pr.map(p=>stats[p].trade_vol.toLocaleString())],
-['Avg trade size',...pr.map(p=>stats[p].trade_avg_size.toFixed(1))],
-['Avg trade price',...pr.map(p=>stats[p].trade_avg_price.toFixed(1))],
-];
+                const rows = [
+                    [
+                        "Classification",
+                        ...pr.map(
+                            p =>
+                                `<span style="color:${stats[p].classification === "MEAN-REVERTING" ? "var(--green)" : stats[p].classification === "TRENDING" ? "var(--amber)" : "var(--t2)"}">${stats[p].classification}</span>`,
+                        ),
+                    ],
+                    ["Pegged", ...pr.map(p => (stats[p].pegged === "YES" ? '<span class="pos">YES</span>' : "NO"))],
+                    ["", ""],
+                    [
+                        "Price range",
+                        ...pr.map(p => `${Math.round(stats[p].mid_min)} — ${Math.round(stats[p].mid_max)}`),
+                    ],
+                    ["Price mean", ...pr.map(p => stats[p].mid_mean.toFixed(1))],
+                    ["Ticks", ...pr.map(p => stats[p].ticks.toLocaleString())],
+                    ["", ""],
+                    ["Avg spread", ...pr.map(p => stats[p].sp_mean.toFixed(1))],
+                    ["Spread range", ...pr.map(p => `${stats[p].sp_min} — ${stats[p].sp_max}`)],
+                    ["Spread mode", ...pr.map(p => stats[p].sp_mode)],
+                    ["", ""],
+                    ["Return mean", ...pr.map(p => stats[p].ret_mean.toFixed(4))],
+                    ["Return std (σ)", ...pr.map(p => stats[p].ret_std.toFixed(4))],
+                    ["Avg |return|", ...pr.map(p => stats[p].ret_absavg.toFixed(4))],
+                    ["Return min", ...pr.map(p => stats[p].ret_min.toFixed(1))],
+                    ["Return max", ...pr.map(p => stats[p].ret_max.toFixed(1))],
+                    ["Return 5th %ile", ...pr.map(p => stats[p].p5.toFixed(2))],
+                    ["Return 95th %ile", ...pr.map(p => stats[p].p95.toFixed(2))],
+                    ["Skewness", ...pr.map(p => stats[p].ret_skew.toFixed(3))],
+                    ["Excess kurtosis", ...pr.map(p => stats[p].ret_kurt.toFixed(3))],
+                    ["", ""],
+                    [
+                        "Autocorr lag-1",
+                        ...pr.map(p => {
+                            const v = stats[p].acf1;
+                            const sig = Math.abs(v) > stats[p].conf;
+                            return `<span style="color:${sig ? "var(--cyan)" : "var(--t2)"}${sig ? ";font-weight:600" : ""}">${v.toFixed(4)}${sig ? " ***" : ""}</span>`;
+                        }),
+                    ],
+                    ["Autocorr lag-2", ...pr.map(p => stats[p].acf2.toFixed(4))],
+                    ["95% conf bound", ...pr.map(p => "±" + stats[p].conf.toFixed(4))],
+                    ["", ""],
+                    ["Trade count", ...pr.map(p => stats[p].trade_count.toLocaleString())],
+                    ["Total volume", ...pr.map(p => stats[p].trade_vol.toLocaleString())],
+                    ["Avg trade size", ...pr.map(p => stats[p].trade_avg_size.toFixed(1))],
+                    ["Avg trade price", ...pr.map(p => stats[p].trade_avg_price.toFixed(1))],
+                ];
 
-body.innerHTML=rows.map(r=>{
-if(r[0]===''&&r[1]==='')return'<tr><td colspan="'+(pr.length+1)+'" style="height:8px;border:none"></td></tr>';
-return'<tr><td style="text-align:left;color:var(--t2)">'+r[0]+'</td>'+r.slice(1).map(v=>'<td>'+v+'</td>').join('')+'</tr>'}).join('')}
+                body.innerHTML = rows
+                    .map(r => {
+                        if (r[0] === "" && r[1] === "")
+                            return (
+                                '<tr><td colspan="' + (pr.length + 1) + '" style="height:8px;border:none"></td></tr>'
+                            );
+                        return (
+                            '<tr><td style="text-align:left;color:var(--t2)">' +
+                            r[0] +
+                            "</td>" +
+                            r
+                                .slice(1)
+                                .map(v => "<td>" + v + "</td>")
+                                .join("") +
+                            "</tr>"
+                        );
+                    })
+                    .join("");
+            }
 
-function drawAcf(pr){
-if(mktCharts.acf)mktCharts.acf.destroy();
-const maxLag=20;const ds=[];
-pr.forEach((p,i)=>{
-const rets=getReturns(getMids(p));
-const vals=[];for(let l=1;l<=maxLag;l++)vals.push(acf(rets,l));
-ds.push({label:p,data:vals.map((v,j)=>({x:j+1,y:v})),borderColor:CC.g(p),borderWidth:2,pointRadius:3,pointBackgroundColor:CC.g(p)})});
-// Add confidence bounds
-const n=getMids(pr[0]).length;const conf=1.96/Math.sqrt(n);
-ds.push({label:'+95%',data:[{x:1,y:conf},{x:maxLag,y:conf}],borderColor:'rgba(255,215,64,.4)',borderWidth:1,borderDash:[4,4],pointRadius:0});
-ds.push({label:'-95%',data:[{x:1,y:-conf},{x:maxLag,y:-conf}],borderColor:'rgba(255,215,64,.4)',borderWidth:1,borderDash:[4,4],pointRadius:0});
-ds.push({label:'zero',data:[{x:1,y:0},{x:maxLag,y:0}],borderColor:'rgba(255,255,255,.1)',borderWidth:1,pointRadius:0});
-mktCharts.acf=new Chart(document.getElementById('mktAcf'),{type:'line',data:{datasets:ds},
-options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Lag',color:'#556b8a'},min:0.5,max:maxLag+0.5,
-border:{color:'#2a4060',width:1},ticks:{stepSize:1,color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}},
-y:{title:{display:true,text:'Autocorrelation',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+            function drawAcf(pr) {
+                if (mktCharts.acf) mktCharts.acf.destroy();
+                const maxLag = 20;
+                const ds = [];
+                pr.forEach((p, i) => {
+                    const rets = getReturns(getMids(p));
+                    const vals = [];
+                    for (let l = 1; l <= maxLag; l++) vals.push(acf(rets, l));
+                    ds.push({
+                        label: p,
+                        data: vals.map((v, j) => ({ x: j + 1, y: v })),
+                        borderColor: CC.g(p),
+                        borderWidth: 2,
+                        pointRadius: 3,
+                        pointBackgroundColor: CC.g(p),
+                    });
+                });
+                // Add confidence bounds
+                const n = getMids(pr[0]).length;
+                const conf = 1.96 / Math.sqrt(n);
+                ds.push({
+                    label: "+95%",
+                    data: [
+                        { x: 1, y: conf },
+                        { x: maxLag, y: conf },
+                    ],
+                    borderColor: "rgba(255,215,64,.4)",
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                });
+                ds.push({
+                    label: "-95%",
+                    data: [
+                        { x: 1, y: -conf },
+                        { x: maxLag, y: -conf },
+                    ],
+                    borderColor: "rgba(255,215,64,.4)",
+                    borderWidth: 1,
+                    borderDash: [4, 4],
+                    pointRadius: 0,
+                });
+                ds.push({
+                    label: "zero",
+                    data: [
+                        { x: 1, y: 0 },
+                        { x: maxLag, y: 0 },
+                    ],
+                    borderColor: "rgba(255,255,255,.1)",
+                    borderWidth: 1,
+                    pointRadius: 0,
+                });
+                mktCharts.acf = new Chart(document.getElementById("mktAcf"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: {
+                        ...bo(false),
+                        scales: {
+                            x: {
+                                type: "linear",
+                                title: { display: true, text: "Lag", color: "#556b8a" },
+                                min: 0.5,
+                                max: maxLag + 0.5,
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { stepSize: 1, color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                            y: {
+                                title: { display: true, text: "Autocorrelation", color: "#556b8a" },
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
 
-function drawRetDist(pr){
-if(mktCharts.retDist)mktCharts.retDist.destroy();
-const ds=[];
-pr.forEach((p,i)=>{
-const rets=getReturns(getMids(p));
-const mn=Math.floor(Math.min(...rets)),mx=Math.ceil(Math.max(...rets));
-const bn={};rets.forEach(r=>{const k=Math.round(r);bn[k]=(bn[k]||0)+1});
-const data=[];for(let v=mn;v<=mx;v++)data.push({x:v,y:bn[v]||0});
-ds.push({label:p,data,borderColor:CC.g(p),backgroundColor:CC.g(p)+'33',borderWidth:1.5,pointRadius:0,fill:true})});
-mktCharts.retDist=new Chart(document.getElementById('mktRetDist'),{type:'line',data:{datasets:ds},
-options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Return (ticks)',color:'#556b8a'},
-border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}},
-y:{title:{display:true,text:'Frequency',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+            function drawRetDist(pr) {
+                if (mktCharts.retDist) mktCharts.retDist.destroy();
+                const ds = [];
+                pr.forEach((p, i) => {
+                    const rets = getReturns(getMids(p));
+                    const mn = Math.floor(Math.min(...rets)),
+                        mx = Math.ceil(Math.max(...rets));
+                    const bn = {};
+                    rets.forEach(r => {
+                        const k = Math.round(r);
+                        bn[k] = (bn[k] || 0) + 1;
+                    });
+                    const data = [];
+                    for (let v = mn; v <= mx; v++) data.push({ x: v, y: bn[v] || 0 });
+                    ds.push({
+                        label: p,
+                        data,
+                        borderColor: CC.g(p),
+                        backgroundColor: CC.g(p) + "33",
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        fill: true,
+                    });
+                });
+                mktCharts.retDist = new Chart(document.getElementById("mktRetDist"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: {
+                        ...bo(false),
+                        scales: {
+                            x: {
+                                type: "linear",
+                                title: { display: true, text: "Return (ticks)", color: "#556b8a" },
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                            y: {
+                                title: { display: true, text: "Frequency", color: "#556b8a" },
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
 
-function drawTradeSizes(pr){
-if(mktCharts.tradeSz)mktCharts.tradeSz.destroy();
-const ds=[];
-pr.forEach((p,i)=>{
-const trades=mktData.trades.filter(t=>t.sym===p);
-const sizes=trades.map(t=>t.q);
-const bn={};sizes.forEach(s=>bn[s]=(bn[s]||0)+1);
-const data=Object.entries(bn).map(([k,v])=>({x:+k,y:v})).sort((a,b)=>a.x-b.x);
-ds.push({label:p,data,backgroundColor:CC.g(p)+'88',borderColor:CC.g(p),borderWidth:1,borderRadius:3})});
-mktCharts.tradeSz=new Chart(document.getElementById('mktTradeSz'),{type:'bar',data:{datasets:ds},
-options:{...bo(false),scales:{x:{type:'linear',title:{display:true,text:'Trade size (qty)',color:'#556b8a'},
-border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{display:false}},
-y:{title:{display:true,text:'Count',color:'#556b8a'},border:{color:'#2a4060',width:1},ticks:{color:'#556b8a',font:{size:8,family:'JetBrains Mono'}},grid:{color:'rgba(255,255,255,.03)'}}}}})}
+            function drawTradeSizes(pr) {
+                if (mktCharts.tradeSz) mktCharts.tradeSz.destroy();
+                const ds = [];
+                pr.forEach((p, i) => {
+                    const trades = mktData.trades.filter(t => t.sym === p);
+                    const sizes = trades.map(t => t.q);
+                    const bn = {};
+                    sizes.forEach(s => (bn[s] = (bn[s] || 0) + 1));
+                    const data = Object.entries(bn)
+                        .map(([k, v]) => ({ x: +k, y: v }))
+                        .sort((a, b) => a.x - b.x);
+                    ds.push({
+                        label: p,
+                        data,
+                        backgroundColor: CC.g(p) + "88",
+                        borderColor: CC.g(p),
+                        borderWidth: 1,
+                        borderRadius: 3,
+                    });
+                });
+                mktCharts.tradeSz = new Chart(document.getElementById("mktTradeSz"), {
+                    type: "bar",
+                    data: { datasets: ds },
+                    options: {
+                        ...bo(false),
+                        scales: {
+                            x: {
+                                type: "linear",
+                                title: { display: true, text: "Trade size (qty)", color: "#556b8a" },
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { display: false },
+                            },
+                            y: {
+                                title: { display: true, text: "Count", color: "#556b8a" },
+                                border: { color: "#2a4060", width: 1 },
+                                ticks: { color: "#556b8a", font: { size: 8, family: "JetBrains Mono" } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
 
+            // ═══════════════════════════════════════════════════════
+            //  PAGE 4: BACKTEST ANALYZER
+            // ═══════════════════════════════════════════════════════
+            let anaData = null,
+                anaCharts = {},
+                anaLimit = 80;
 
-// Init
-rS();renderCompare();
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){const hasMax=Object.values(PS).some(s=>s==='x');if(hasMax)restoreAll()}});
-</script>
-</body>
+            function parseLogFile(text) {
+                const d = { activities: [], trades: [], sandbox: [], products: [], days: [] };
+                // 1. Activities log
+                const actM = text.match(/Activities log:\s*\n([\s\S]*?)(?:\nTrade History:|\s*$)/);
+                if (actM) {
+                    const lines = actM[1].trim().split("\n");
+                    for (let i = 1; i < lines.length; i++) {
+                        const c = lines[i].split(";");
+                        if (c.length < 16) continue;
+                        d.activities.push({
+                            d: +c[0],
+                            ts: +c[1],
+                            p: c[2].trim(),
+                            b1: si(c[3]),
+                            bv1: si(c[4]),
+                            b2: si(c[5]),
+                            bv2: si(c[6]),
+                            b3: si(c[7]),
+                            bv3: si(c[8]),
+                            a1: si(c[9]),
+                            av1: si(c[10]),
+                            a2: si(c[11]),
+                            av2: si(c[12]),
+                            a3: si(c[13]),
+                            av3: si(c[14]),
+                            mid: sf(c[15]),
+                            pnl: c.length > 16 ? sf(c[16]) : 0,
+                        });
+                    }
+                }
+                // 2. Trade History
+                const trM = text.match(/Trade History:\s*\[([\s\S]*)\]/);
+                if (trM) {
+                    let tt = "[" + trM[1] + "]";
+                    tt = tt.replace(/,\s*([}\]])/g, "$1");
+                    try {
+                        const arr = JSON.parse(tt);
+                        for (const t of arr)
+                            d.trades.push({
+                                ts: +t.timestamp,
+                                b: t.buyer || "",
+                                s: t.seller || "",
+                                sym: t.symbol || "",
+                                px: +t.price,
+                                q: +t.quantity,
+                            });
+                    } catch (e) {
+                        const blocks = trM[1].matchAll(/\{([^}]+)\}/g);
+                        for (const bl of blocks) {
+                            const o = {};
+                            for (const p of bl[1].matchAll(/"(\w+)"\s*:\s*("([^"]*)"|(\d+))/g)) {
+                                o[p[1]] = p[3] !== undefined ? p[3] : +p[4];
+                            }
+                            if (o.symbol)
+                                d.trades.push({
+                                    ts: +o.timestamp,
+                                    b: o.buyer || "",
+                                    s: o.seller || "",
+                                    sym: o.symbol,
+                                    px: +o.price,
+                                    q: +o.quantity,
+                                });
+                        }
+                    }
+                }
+                // 3. Sandbox logs — scan for limit breaches
+                const sbM = text.match(/Sandbox logs:\s*([\s\S]*?)(?:Activities log:|$)/);
+                if (sbM) {
+                    const blocks = sbM[1].matchAll(
+                        /"sandboxLog"\s*:\s*"(.*?)"\s*,\s*"lambdaLog"\s*:\s*"(.*?)"\s*,\s*"timestamp"\s*:\s*(\d+)/gs,
+                    );
+                    for (const m of blocks) {
+                        if (m[1].includes("exceeded")) d.sandbox.push({ ts: +m[3], msg: m[1] });
+                    }
+                }
+                d.products = [...new Set(d.activities.map(a => a.p))].sort();
+                d.days = [...new Set(d.activities.map(a => a.d))].sort((a, b) => a - b);
+                return d;
+            }
+
+            function anaMetrics(d) {
+                const ot = d.trades.filter(t => t.b === "SUBMISSION" || t.s === "SUBMISSION");
+                const pr = d.products;
+                // Compute per-product day PnL offsets (carry forward previous day's final PnL)
+                const _dayOff = {};
+                pr.forEach(p => {
+                    const pA = d.activities.filter(a => a.p === p).sort((a, b) => a.ts - b.ts);
+                    let off = 0,
+                        pd = pA.length ? pA[0].d : null,
+                        lr = 0;
+                    _dayOff[p] = {};
+                    pA.forEach(a => {
+                        if (a.d !== pd) {
+                            off += lr;
+                            pd = a.d;
+                        }
+                        _dayOff[p][a.ts] = off;
+                        lr = a.pnl;
+                    });
+                });
+                // Per-product analysis
+                const byP = {};
+                pr.forEach(p => {
+                    const trades = ot.filter(t => t.sym === p).sort((a, b) => a.ts - b.ts);
+                    const acts = d.activities.filter(a => a.p === p).sort((a, b) => a.ts - b.ts);
+                    const midLookup = {};
+                    acts.forEach(a => (midLookup[a.ts] = a.mid));
+                    let pos = 0,
+                        maxPos = 0,
+                        minPos = 0,
+                        buyQty = 0,
+                        sellQty = 0,
+                        buyCost = 0,
+                        sellRev = 0,
+                        buyEdge = 0,
+                        sellEdge = 0;
+                    const posTimeline = [],
+                        breaches = [];
+                    trades.forEach(t => {
+                        const oldPos = pos;
+                        const mid = midLookup[t.ts] || t.px;
+                        if (t.b === "SUBMISSION") {
+                            pos += t.q;
+                            buyQty += t.q;
+                            buyCost += t.px * t.q;
+                            buyEdge += (mid - t.px) * t.q;
+                        } else {
+                            pos -= t.q;
+                            sellQty += t.q;
+                            sellRev += t.px * t.q;
+                            sellEdge += (t.px - mid) * t.q;
+                        }
+                        maxPos = Math.max(maxPos, pos);
+                        minPos = Math.min(minPos, pos);
+                        posTimeline.push({
+                            ts: t.ts,
+                            pos,
+                            px: t.px,
+                            q: t.q,
+                            side: t.b === "SUBMISSION" ? "BUY" : "SELL",
+                        });
+                        if (pos > anaLimit || pos < -anaLimit)
+                            breaches.push({
+                                ts: t.ts,
+                                pos,
+                                from: oldPos,
+                                side: t.b === "SUBMISSION" ? "BUY" : "SELL",
+                                qty: t.q,
+                                px: t.px,
+                            });
+                    });
+                    // Position distribution — bin into buckets
+                    const posBins = {};
+                    let prevTs = acts.length ? acts[0].ts : 0;
+                    const posAtTs = [];
+                    let rpos = 0;
+                    const tradeIdx = {};
+                    trades.forEach(t => {
+                        if (!tradeIdx[t.ts]) tradeIdx[t.ts] = [];
+                        tradeIdx[t.ts].push(t);
+                    });
+                    rpos = 0;
+                    acts.forEach((a, i) => {
+                        if (tradeIdx[a.ts])
+                            tradeIdx[a.ts].forEach(t => {
+                                rpos += t.b === "SUBMISSION" ? t.q : -t.q;
+                            });
+                        posAtTs.push({ ts: a.ts, pos: rpos });
+                        const bin = Math.round(rpos / 5) * 5;
+                        posBins[bin] = (posBins[bin] || 0) + 1;
+                    });
+                    // Time at limits
+                    const atPosLimit = posAtTs.filter(p => p.pos >= anaLimit).length;
+                    const atNegLimit = posAtTs.filter(p => p.pos <= -anaLimit).length;
+                    const totalTicks = posAtTs.length || 1;
+                    // Turnover
+                    let turnover = 0;
+                    for (let i = 1; i < posAtTs.length; i++) turnover += Math.abs(posAtTs[i].pos - posAtTs[i - 1].pos);
+                    // PnL timeline
+                    const pnlTimeline = acts.map(a => ({ ts: a.ts, pnl: a.pnl + (_dayOff[p][a.ts] || 0) }));
+                    byP[p] = {
+                        trades: trades.length,
+                        buys: trades.filter(t => t.b === "SUBMISSION").length,
+                        sells: trades.filter(t => t.s === "SUBMISSION").length,
+                        buyQty,
+                        sellQty,
+                        buyCost,
+                        sellRev,
+                        avgBuyPx: buyQty ? buyCost / buyQty : 0,
+                        avgSellPx: sellQty ? sellRev / sellQty : 0,
+                        buyEdge: buyQty ? buyEdge / buyQty : 0,
+                        sellEdge: sellQty ? sellEdge / sellQty : 0,
+                        totalBuyEdge: buyEdge,
+                        totalSellEdge: sellEdge,
+                        maxPos,
+                        minPos,
+                        endPos: pos,
+                        posTimeline,
+                        posAtTs,
+                        breaches,
+                        posBins,
+                        pctAtPosLimit: (atPosLimit / totalTicks) * 100,
+                        pctAtNegLimit: (atNegLimit / totalTicks) * 100,
+                        avgAbsPos: posAtTs.length
+                            ? posAtTs.reduce((a, p) => a + Math.abs(p.pos), 0) / posAtTs.length
+                            : 0,
+                        turnover,
+                        pnlTimeline,
+                        finalPnl: pnlTimeline.length ? pnlTimeline[pnlTimeline.length - 1].pnl : 0,
+                    };
+                });
+                // Total PnL curve
+                const tsByTs = {};
+                d.activities.forEach(r => {
+                    if (!tsByTs[r.ts]) tsByTs[r.ts] = 0;
+                    tsByTs[r.ts] += r.pnl + (_dayOff[r.p]?.[r.ts] || 0);
+                });
+                const totalPnl = Object.entries(tsByTs)
+                    .sort((a, b) => +a[0] - +b[0])
+                    .map(e => ({ ts: +e[0], pnl: e[1] }));
+                const finalPnl = totalPnl.length ? totalPnl[totalPnl.length - 1].pnl : 0;
+                // Max drawdown on total
+                let peak = 0,
+                    maxDD = 0,
+                    ddStart = 0,
+                    ddEnd = 0,
+                    ddPeak = 0;
+                totalPnl.forEach(p => {
+                    if (p.pnl > peak) {
+                        peak = p.pnl;
+                        ddPeak = p.ts;
+                    }
+                    const dd = peak - p.pnl;
+                    if (dd > maxDD) {
+                        maxDD = dd;
+                        ddEnd = p.ts;
+                        ddStart = ddPeak;
+                    }
+                });
+                // Drawdown curve
+                peak = 0;
+                const ddCurve = totalPnl.map(p => {
+                    if (p.pnl > peak) peak = p.pnl;
+                    return { ts: p.ts, dd: peak - p.pnl };
+                });
+                return {
+                    byP,
+                    totalPnl,
+                    finalPnl,
+                    maxDD,
+                    ddStart,
+                    ddEnd,
+                    ddCurve,
+                    totalTrades: ot.length,
+                    totalBuys: ot.filter(t => t.b === "SUBMISSION").length,
+                    totalSells: ot.filter(t => t.s === "SUBMISSION").length,
+                };
+            }
+
+            function renderAnaPage() {
+                Object.values(anaCharts).forEach(c => c && c.destroy && c.destroy());
+                anaCharts = {};
+                const el = document.getElementById("pageAna");
+                if (!anaData) {
+                    el.innerHTML = `<div style="margin-bottom:16px">
+<div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">Backtest analyzer</div>
+<p style="color:var(--t2);font-size:12px;margin-bottom:12px">Drop a backtester <code style="color:var(--cyan)">.log</code> file to get full analysis: position tracking, inventory heatmap, edge analysis, breach detection, drawdown, and more.</p>
+<label class="upload-btn" style="padding:20px 12px;max-width:500px" id="anaUpBtn">+ Drop backtester .log file<input type="file" id="anaFi" accept=".log" style="display:none"></label>
+</div>`;
+                    const anaFi = document.getElementById("anaFi"),
+                        anaBtn = document.getElementById("anaUpBtn");
+                    anaBtn.addEventListener("dragover", e => {
+                        e.preventDefault();
+                        anaBtn.style.borderColor = "var(--cyan)";
+                    });
+                    anaBtn.addEventListener("dragleave", () => {
+                        anaBtn.style.borderColor = "";
+                    });
+                    anaBtn.addEventListener("drop", e => {
+                        e.preventDefault();
+                        anaBtn.style.borderColor = "";
+                        if (e.dataTransfer.files[0]) loadAnaFile(e.dataTransfer.files[0]);
+                    });
+                    anaFi.addEventListener("change", e => {
+                        if (e.target.files[0]) loadAnaFile(e.target.files[0]);
+                        e.target.value = "";
+                    });
+                    return;
+                }
+                // Data loaded — render dashboard
+                const m = anaMetrics(anaData);
+                const pr = anaData.products;
+                let h = `<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+<div style="font-size:10px;color:var(--t3);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px">Backtest analyzer</div>
+<label class="upload-btn" style="padding:4px 12px;font-size:10px;width:auto" id="anaUpBtn2">Replace file<input type="file" id="anaFi2" accept=".log" style="display:none"></label>
+<span style="font-size:11px;color:var(--t3);font-family:'JetBrains Mono',monospace" id="anaFileName"></span></div>`;
+                // Summary metrics
+                h += `<div class="metrics">
+<div class="m-card"><div class="label">Total PnL</div><div class="val ${m.finalPnl >= 0 ? "pos" : "neg"}">${fm(m.finalPnl)}</div></div>
+<div class="m-card"><div class="label">Max Drawdown</div><div class="val neg">-${Math.round(m.maxDD).toLocaleString()}</div></div>
+<div class="m-card"><div class="label">Trades</div><div class="val">${m.totalTrades}</div><div class="sub">${m.totalBuys} buys / ${m.totalSells} sells</div></div>`;
+                pr.forEach(p => {
+                    const pp = m.byP[p];
+                    h += `<div class="m-card"><div class="label">${p} PnL</div><div class="val ${pp.finalPnl >= 0 ? "pos" : "neg"}">${fm(pp.finalPnl)}</div><div class="sub">pos: ${pp.endPos}</div></div>`;
+                });
+                h += `</div>`;
+                // PnL timeline
+                h += `<div class="panel"><div class="panel-header"><h3>PnL timeline</h3></div><div class="panel-body">
+<div class="cw tall"><canvas id="anaPnl"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div></div></div>`;
+                // Drawdown
+                h += `<div class="panel"><div class="panel-header"><h3>Drawdown</h3></div><div class="panel-body">
+<div class="cw"><canvas id="anaDD"></canvas></div></div></div>`;
+                // Position timeline per product
+                h += `<div class="panel"><div class="panel-header"><h3>Position timeline</h3></div><div class="panel-body">
+<div class="cw tall"><canvas id="anaPos"></canvas></div><div class="zh">scroll zoom | drag pan | dblclick reset</div></div></div>`;
+                // Inventory analysis — per product
+                pr.forEach(p => {
+                    const pp = m.byP[p];
+                    h += `<div class="panel"><div class="panel-header"><h3>${p} — Inventory analysis</h3></div><div class="panel-body">
+<div class="metrics">
+<div class="m-card"><div class="label">Max position</div><div class="val pos">${pp.maxPos}</div></div>
+<div class="m-card"><div class="label">Min position</div><div class="val neg">${pp.minPos}</div></div>
+<div class="m-card"><div class="label">Avg |position|</div><div class="val">${pp.avgAbsPos.toFixed(1)}</div></div>
+<div class="m-card"><div class="label">Time at +${anaLimit}</div><div class="val ${pp.pctAtPosLimit > 5 ? "neg" : ""}">${pp.pctAtPosLimit.toFixed(1)}%</div></div>
+<div class="m-card"><div class="label">Time at -${anaLimit}</div><div class="val ${pp.pctAtNegLimit > 5 ? "neg" : ""}">${pp.pctAtNegLimit.toFixed(1)}%</div></div>
+<div class="m-card"><div class="label">Turnover</div><div class="val">${pp.turnover.toLocaleString()}</div><div class="sub">${(pp.turnover / (pp.posAtTs.length || 1)).toFixed(1)}/tick</div></div>
+<div class="m-card"><div class="label">End position</div><div class="val">${pp.endPos}</div></div>
+<div class="m-card"><div class="label">Breaches</div><div class="val ${pp.breaches.length ? "neg" : "pos"}">${pp.breaches.length}</div></div>
+</div>
+<div class="cw"><canvas id="anaInv_${p}"></canvas></div></div></div>`;
+                });
+                // Trade edge analysis
+                h += `<div class="panel"><div class="panel-header"><h3>Per-product breakdown</h3></div><div class="panel-body"><div class="tw">
+<table class="cmp-tbl"><thead><tr><th style="text-align:left">Product</th><th>Trades</th><th>Buys</th><th>Sells</th>
+<th>Avg buy px</th><th>Avg sell px</th><th>Buy edge</th><th>Sell edge</th><th>Total edge</th>
+<th>Max pos</th><th>Min pos</th><th>PnL</th></tr></thead><tbody>`;
+                pr.forEach(p => {
+                    const pp = m.byP[p];
+                    h += `<tr><td style="text-align:left;font-weight:500">${p}</td><td>${pp.trades}</td><td>${pp.buys}</td><td>${pp.sells}</td>
+<td>${pp.avgBuyPx.toFixed(1)}</td><td>${pp.avgSellPx.toFixed(1)}</td>
+<td class="${pp.buyEdge >= 0 ? "pos" : "neg"}">${pp.buyEdge.toFixed(2)}</td>
+<td class="${pp.sellEdge >= 0 ? "pos" : "neg"}">${pp.sellEdge.toFixed(2)}</td>
+<td class="${pp.totalBuyEdge + pp.totalSellEdge >= 0 ? "pos" : "neg"}">${(pp.totalBuyEdge + pp.totalSellEdge).toFixed(1)}</td>
+<td>${pp.maxPos}</td><td>${pp.minPos}</td>
+<td class="${pp.finalPnl >= 0 ? "pos" : "neg"}">${fm(pp.finalPnl)}</td></tr>`;
+                });
+                h += `</tbody></table></div></div></div>`;
+                // Limit breach table
+                const allBreaches = [];
+                pr.forEach(p => m.byP[p].breaches.forEach(b => allBreaches.push({ ...b, product: p })));
+                allBreaches.sort((a, b) => a.ts - b.ts);
+                if (allBreaches.length) {
+                    h += `<div class="panel"><div class="panel-header"><h3>Limit breaches (${allBreaches.length})</h3></div><div class="panel-body"><div class="tw">
+<table><thead><tr><th>Timestamp</th><th>Product</th><th>Side</th><th>Qty</th><th>Price</th><th>Pos before</th><th>Pos after</th></tr></thead><tbody>`;
+                    allBreaches.forEach(b => {
+                        h += `<tr><td>${b.ts}</td><td>${b.product}</td><td class="${b.side === "BUY" ? "pos" : "neg"}">${b.side}</td>
+<td>${b.qty}</td><td>${b.px}</td><td>${b.from}</td><td class="neg" style="font-weight:600">${b.pos}</td></tr>`;
+                    });
+                    h += `</tbody></table></div></div></div>`;
+                }
+                // Trade log
+                h += `<div class="panel"><div class="panel-header"><h3>Trade log</h3></div><div class="panel-body">
+<div style="margin-bottom:6px;display:flex;gap:6px">
+<select id="anaTf"><option value="A">All products</option>${pr.map(p => "<option>" + p + "</option>").join("")}</select>
+<select id="anaSf"><option value="A">All sides</option><option>BUY</option><option>SELL</option></select>
+</div>
+<div class="tw" id="anaTbl"></div></div></div>`;
+                el.innerHTML = h;
+                // Wire up replace file button
+                const anaFi2 = document.getElementById("anaFi2"),
+                    anaBtn2 = document.getElementById("anaUpBtn2");
+                anaFi2.addEventListener("change", e => {
+                    if (e.target.files[0]) loadAnaFile(e.target.files[0]);
+                    e.target.value = "";
+                });
+                // Draw charts
+                drawAnaPnl(m, pr);
+                drawAnaDD(m);
+                drawAnaPos(m, pr);
+                pr.forEach(p => drawAnaInv(m, p));
+                fillAnaTrades(m);
+                document.getElementById("anaTf").onchange = () => fillAnaTrades(m);
+                document.getElementById("anaSf").onchange = () => fillAnaTrades(m);
+            }
+
+            function loadAnaFile(f) {
+                const r = new FileReader();
+                r.onload = e => {
+                    anaData = parseLogFile(e.target.result);
+                    renderAnaPage();
+                    const fn = document.getElementById("anaFileName");
+                    if (fn) fn.textContent = f.name;
+                };
+                r.readAsText(f);
+            }
+
+            function drawAnaPnl(m, pr) {
+                const ds = [];
+                // Total PnL
+                ds.push({
+                    label: "Total PnL",
+                    data: m.totalPnl.map(p => ({ x: p.ts, y: p.pnl })),
+                    borderColor: "#18ffff",
+                    borderWidth: 2,
+                    pointRadius: 0,
+                    fill: { target: "origin", above: "rgba(24,255,255,.08)", below: "rgba(255,82,82,.08)" },
+                });
+                // Per-product
+                pr.forEach(p => {
+                    const pp = m.byP[p];
+                    ds.push({
+                        label: p,
+                        data: pp.pnlTimeline.map(t => ({ x: t.ts, y: t.pnl })),
+                        borderColor: CC.g(p),
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                    });
+                });
+                anaCharts.pnl = new Chart(document.getElementById("anaPnl"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(anaCharts.pnl);
+            }
+
+            function drawAnaDD(m) {
+                const ds = [
+                    {
+                        label: "Drawdown",
+                        data: m.ddCurve.map(p => ({ x: p.ts, y: -p.dd })),
+                        borderColor: "#ff5252",
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        fill: { target: "origin", below: "rgba(255,82,82,.15)" },
+                    },
+                ];
+                // Mark max DD region
+                if (m.ddStart && m.ddEnd) {
+                    ds.push({
+                        label: "Max DD: -" + Math.round(m.maxDD),
+                        data: [
+                            { x: m.ddStart, y: 0 },
+                            { x: m.ddEnd, y: -m.maxDD },
+                        ],
+                        borderColor: "#ffd740",
+                        borderWidth: 2,
+                        pointRadius: 5,
+                        pointBackgroundColor: "#ffd740",
+                        borderDash: [4, 3],
+                    });
+                }
+                anaCharts.dd = new Chart(document.getElementById("anaDD"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(anaCharts.dd);
+            }
+
+            function drawAnaPos(m, pr) {
+                const ds = [];
+                const allTs = new Set();
+                pr.forEach(p => {
+                    const pp = m.byP[p];
+                    pp.posAtTs.forEach(pt => allTs.add(pt.ts));
+                    ds.push({
+                        label: p,
+                        data: pp.posAtTs.map(pt => ({ x: pt.ts, y: pt.pos })),
+                        borderColor: CC.g(p),
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        stepped: "before",
+                    });
+                });
+                // Limit lines
+                const sorted = [...allTs].sort((a, b) => a - b);
+                const maxTs = sorted.length ? sorted[sorted.length - 1] : 200000,
+                    minTs = sorted.length ? sorted[0] : 0;
+                ds.push({
+                    label: "+" + anaLimit + " limit",
+                    data: [
+                        { x: minTs, y: anaLimit },
+                        { x: maxTs, y: anaLimit },
+                    ],
+                    borderColor: "rgba(255,82,82,.4)",
+                    borderWidth: 1.5,
+                    borderDash: [6, 3],
+                    pointRadius: 0,
+                });
+                ds.push({
+                    label: "-" + anaLimit + " limit",
+                    data: [
+                        { x: minTs, y: -anaLimit },
+                        { x: maxTs, y: -anaLimit },
+                    ],
+                    borderColor: "rgba(255,82,82,.4)",
+                    borderWidth: 1.5,
+                    borderDash: [6, 3],
+                    pointRadius: 0,
+                });
+                // Breach markers
+                const breachPts = [];
+                pr.forEach(p => m.byP[p].breaches.forEach(b => breachPts.push({ x: b.ts, y: b.pos })));
+                if (breachPts.length) {
+                    ds.push({
+                        label: "BREACH",
+                        data: breachPts,
+                        borderWidth: 0,
+                        pointRadius: 7,
+                        pointStyle: "crossRot",
+                        pointBackgroundColor: "#ffd740",
+                        pointBorderColor: "#ffd740",
+                        pointBorderWidth: 2,
+                        showLine: false,
+                    });
+                }
+                anaCharts.pos = new Chart(document.getElementById("anaPos"), {
+                    type: "line",
+                    data: { datasets: ds },
+                    options: bo(true),
+                });
+                addDblReset(anaCharts.pos);
+            }
+
+            function drawAnaInv(m, p) {
+                const pp = m.byP[p];
+                const bins = pp.posBins;
+                const keys = Object.keys(bins)
+                    .map(Number)
+                    .sort((a, b) => a - b);
+                if (!keys.length) return;
+                const mn = Math.min(...keys, -anaLimit),
+                    mx = Math.max(...keys, anaLimit);
+                const labels = [],
+                    vals = [],
+                    colors = [];
+                for (let i = mn; i <= mx; i += 5) {
+                    labels.push(i);
+                    const v = bins[i] || 0;
+                    vals.push(v);
+                    colors.push(
+                        Math.abs(i) >= anaLimit
+                            ? "rgba(255,82,82,.7)"
+                            : Math.abs(i) >= anaLimit * 0.8
+                              ? "rgba(255,215,64,.5)"
+                              : "rgba(0,230,118,.4)",
+                    );
+                }
+                anaCharts["inv_" + p] = new Chart(document.getElementById("anaInv_" + p), {
+                    type: "bar",
+                    data: {
+                        labels,
+                        datasets: [
+                            { label: "Ticks at position", data: vals, backgroundColor: colors, borderRadius: 3 },
+                        ],
+                    },
+                    options: {
+                        ...bo(false),
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: {
+                                title: { display: true, text: "Position bucket", color: "#556b8a" },
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { display: false },
+                            },
+                            y: {
+                                title: { display: true, text: "Ticks", color: "#556b8a" },
+                                ticks: { color: "#556b8a", font: { size: 9 } },
+                                grid: { color: "rgba(255,255,255,.03)" },
+                            },
+                        },
+                    },
+                });
+            }
+
+            function fillAnaTrades(m) {
+                const pf = document.getElementById("anaTf").value;
+                const sf2 = document.getElementById("anaSf").value;
+                const ot = anaData.trades.filter(t => t.b === "SUBMISSION" || t.s === "SUBMISSION");
+                let sh = ot;
+                if (pf && pf !== "A") sh = sh.filter(t => t.sym === pf);
+                if (sf2 === "BUY") sh = sh.filter(t => t.b === "SUBMISSION");
+                else if (sf2 === "SELL") sh = sh.filter(t => t.s === "SUBMISSION");
+                // Compute running position per product for the table
+                const posTracker = {};
+                const rows = sh.map(t => {
+                    const sd = t.b === "SUBMISSION" ? "BUY" : "SELL";
+                    if (!posTracker[t.sym]) posTracker[t.sym] = 0;
+                    posTracker[t.sym] += sd === "BUY" ? t.q : -t.q;
+                    return { ...t, sd, pos: posTracker[t.sym] };
+                });
+                document.getElementById("anaTbl").innerHTML =
+                    `<table><thead><tr><th>Timestamp</th><th>Side</th><th>Product</th><th>Price</th><th>Qty</th><th>Position</th></tr></thead><tbody>${rows
+                        .slice(-500)
+                        .map(
+                            t => `<tr><td>${t.ts}</td><td class="${t.sd === "BUY" ? "pos" : "neg"}">${t.sd}</td><td>${t.sym}</td><td>${t.px}</td><td>${t.q}</td>
+<td class="${Math.abs(t.pos) >= anaLimit ? "neg" : ""}" style="${Math.abs(t.pos) >= anaLimit ? "font-weight:600" : ""}">${t.pos}</td></tr>`,
+                        )
+                        .join("")}</tbody></table>`;
+            }
+
+            // Init
+            rS();
+            renderCompare();
+            document.addEventListener("keydown", e => {
+                if (e.key === "Escape") {
+                    const hasMax = Object.values(PS).some(s => s === "x");
+                    if (hasMax) restoreAll();
+                }
+            });
+        </script>
+    </body>
 </html>
